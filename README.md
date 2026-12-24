@@ -6,13 +6,14 @@ A pocket-sized adventure for the browser, drawn in four shades at 160×144 like 
 
 ![Runewood on a phone](docs/screenshot.png)
 
-The Great Lantern has gone dark. Play as Wren, an apprentice wizard, and find three runes. Each one teaches a spell, and each spell opens more of the map:
+The Great Lantern has gone dark. Play as Wren, an apprentice wizard, and find four runes. Each one teaches a spell, and each spell opens more of the map:
 
 - **Ember** burns brambles and lights torches
 - **Frost** freezes water to walk on, and enemies to hit harder
 - **Gale** dashes over pits
+- **Storm** strikes every foe in line and shatters cracked rock
 
-Then climb the Hollow Tower. There are 16 outdoor screens, three dungeons, a shop, some hidden vessels and a final boss.
+Then climb the Hollow Tower. There are 42 outdoor screens across woods, snow, desert, marsh and coast, with four dungeons, two shops, hidden grottos and a final boss. Eight lost fireflies are waiting to be found, and waystones let you travel between places you have visited.
 
 ## Controls
 
@@ -41,6 +42,6 @@ npm test    # needs Node 20 or later
 - `js/audio.js`: music and effects, made with Web Audio
 - `js/input.js`: touch, keyboard and gamepad
 
-The tests check the maps and sprites, then a bot plays the quest from start to finish using button presses. It can't take damage, so it proves the game can be completed, not that it is balanced. Add `?debug` to the URL to get `window.runewood` in the console.
+The tests check the maps and sprites, confirm that every room and item can be reached, then a bot plays the quest from start to finish using button presses. It can't take damage, so it proves the game can be completed, not that it is balanced. Add `?debug` to the URL to get `window.runewood` in the console.
 
 GitHub Pages serves the `main` branch as it is.

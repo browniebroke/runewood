@@ -2,11 +2,13 @@
 //
 // Outdoors: . grass  , tuft  * flower  " tall grass (cut it)  : path  s snow
 //           T tree  ^ rock  ~ water  b bramble (burn it)  O pit  g grave  n sign
+//           C cactus  Y palm  m mud (slow)  = bridge  % cracked rock (blast it)
 //           r roof  h house wall  d house door  t tower wall  Z sealed tower door  D doorway
 // Indoors:  _ floor  # wall  l unlit torch  i lit torch  S statue  p pot (smash it)
 //           L locked door  X shutter  U stairs out  M doormat  c counter  k bookshelf
 // Made at runtime: I ice
 
+const SAND = { base: ':', music: 'desert' }, BOG = { music: 'marsh' };
 const R = (tiles, o = {}) => ({ tiles: tiles.trim().split('\n').map(r => r.trim()), ents: [], items: [], ...o });
 
 export const MAPS = {
@@ -37,7 +39,7 @@ export const MAPS = {
       ^...:.....
       ^OOOOOOOO^
       ^...::...^
-      ^^^^..^^^^`, { name: 'Hollow Tower', warps: { '4,2': ['tower', 0, 3, 5, 5] }, ents: [['bat', 7, 2]] }),
+      ^^^^..^^^^`, { name: 'Hollow Tower', warps: { '4,2': ['tower', 0, 3, 5, 5] }, ents: [['bat', 7, 2], ['stone', 7, 6]] }),
     '3,0': R(`
       ^^^^^^^^^^
       ^....^...^
@@ -68,13 +70,13 @@ export const MAPS = {
       TTTT..TTTT`, { name: 'Crossroads', ents: [['slime', 2, 2], ['slime', 7, 5]] }),
     '2,1': R(`
       ^^^^..^^^^
-      ^^..:...^^
-      ^...:.,..^
+      ^D^.:...^^
+      ^%..:.,..^
       ....:..".^
       ::::::...^
       ^..,.:.T.^
       ^"...:...^
-      ^^^^..^^^^`, { name: 'Stony Hills', ents: [['bat', 2, 2], ['skeleton', 7, 2]] }),
+      ^^^^..^^^^`, { name: 'Stony Hills', warps: { '1,1': ['grotto', 4, 0, 5, 5] }, ents: [['bat', 2, 2], ['skeleton', 7, 2]] }),
     '3,1': R(`
       ^^^^^^^^^^
       ^ss^^^sss^
@@ -102,7 +104,7 @@ export const MAPS = {
       T..*..n..T
       T,......*T
       TTTT..TTTT`, { name: 'Runewood', safe: true, warps: { '3,2': ['home', 0, 0, 5, 5], '7,2': ['shop', 0, 0, 5, 5] },
-        ents: [['girl', 2, 5]],
+        ents: [['girl', 2, 5], ['stone', 8, 5]],
         signs: { '6,5': 'RUNEWOOD\nLeft: the Elder. Right: Pip\'s Oddments. Please do not burn the hedges.' } }),
     '2,2': R(`
       TTTT..TTTT
@@ -117,8 +119,8 @@ export const MAPS = {
       ^^^^..^^^^
       T...bb...^
       T.,....n.^
-      .........^
-      ....,....^
+      ..........
+      ....,.....
       T........^
       TT..""..TT
       TTTTTTTTTT`, { name: 'Bramble Gate', ents: [['skeleton', 6, 5], ['slime', 3, 5]],
@@ -131,16 +133,16 @@ export const MAPS = {
       T.g.^^^.,T
       T...^D^..T
       Tg...:..gT
-      TTTTTTTTTT`, { name: 'Old Graves', warps: { '5,5': ['crypt', 0, 1, 5, 5] }, ents: [['bat', 7, 3], ['skeleton', 2, 5]] }),
+      TTTTTTTTTT`, { name: 'Old Graves', warps: { '5,5': ['crypt', 0, 1, 5, 5] }, ents: [['bat', 7, 3], ['skeleton', 2, 5]], items: [['firefly', 8, 1]] }),
     '1,3': R(`
       TTTT..TTTT
       T..,.....T
       T........T
       T::::.....
       T:::::::::
-      T:~~~~:::~
-      ~~~~~~~~~~
-      ~~~~~~~~~~`, { name: 'Quiet Shore', ents: [['fisher', 2, 4], ['slime', 7, 2]] }),
+      T:~~==:::~
+      ~~~~==~~~~
+      ~~~~==~~~~`, { name: 'Quiet Shore', ents: [['fisher', 2, 4], ['slime', 7, 2]] }),
     '2,3': R(`
       TTTTTTTTTT
       T..n..~~TT
@@ -160,6 +162,249 @@ export const MAPS = {
       ~..,.T..~~
       ~~:::::~~~
       ~~~~~~~~~~`, { name: 'Lost Island', items: [['heart+', 6, 4]] }),
+
+    // ---- the east: Amber Sands
+    '4,0': R(`
+      ^^^^^^^^^^
+      ^:::^:::^^
+      ^:C:^::::^
+      ^::::::C::
+      ^:C:::::::
+      ^::::C:::^
+      ^^:::::::^
+      ^^^^::^^^^`, { name: 'Sunstroke Ridge', ...SAND, ents: [['scorpion', 6, 2], ['bat', 2, 1], ['scorpion', 3, 5]] }),
+    '5,0': R(`
+      ^^^^^^^^^^
+      ^::::::::^
+      ^:Y~~~~:C^
+      ::~~::~~::
+      ::~~~~~~::
+      ^:Y~~~~Y:^
+      ^::::::::^
+      ^^^^^^^^^^`, { name: 'Oasis', ...SAND, ents: [['crab', 4, 1], ['crab', 5, 6]], items: [['firefly', 4, 3]] }),
+    '6,0': R(`
+      ^^^^^^^^^^
+      ^::^^^^::^
+      ^::^^D^::^
+      ::::::::C^
+      :::::::::^
+      ^:C::::::^
+      ^::::C:::^
+      ^^^^^^^^^^`, { name: 'Storm Vault', ...SAND, warps: { '5,2': ['vault', 1, 2, 5, 5] }, ents: [['scorpion', 3, 5], ['skeleton', 7, 4]], items: [['firefly', 8, 1]] }),
+    '4,1': R(`
+      ^^^^::^^^^
+      ^:::::C::^
+      ^:C::::::^
+      ^:::^^::::
+      ^::^^^::::
+      ^::::::C:^
+      ^:C::::::^
+      ^^^^::^^^^`, { name: 'Amber Sands', ...SAND, ents: [['scorpion', 7, 2], ['scorpion', 2, 4]] }),
+    '5,1': R(`
+      ^^^^^^^^^^
+      ^:rrr:rrr^
+      ^:hdh:hdh^
+      ::::::::::
+      ::::~~::::
+      ^Y::~~::Y^
+      ^::::::n:^
+      ^^^^::^^^^`, { name: 'Dusthaven', ...SAND, safe: true, warps: { '3,2': ['tent', 0, 0, 5, 5], '7,2': ['bazaar', 0, 0, 5, 5] }, ents: [['stone', 2, 6]],
+        signs: { '7,6': 'DUSTHAVEN\nLeft: Nomad Isra. Right: Zaza\'s Bazaar. Shake out your boots.' } }),
+    '6,1': R(`
+      ^^^^^^^^^^
+      ^::^^D^^:^
+      ^::^^%^^:^
+      ::::::::C^
+      :::C:::::^
+      ^::::::::^
+      ^:C::::::^
+      ^^^^::^^^^`, { name: 'Cracked Cliffs', ...SAND, warps: { '5,1': ['grotto', 0, 0, 5, 5] }, ents: [['skeleton', 7, 5], ['scorpion', 2, 5]] }),
+    '4,2': R(`
+      ^^^^::^^^^
+      ^:O::::::^
+      ^:O::::C:^
+      ::O:::::::
+      ::O:::::::
+      ^:O::C:::^
+      ^:O::::::^
+      ^^^^^^^^^^`, { name: 'The Long Drop', ...SAND, ents: [['bat', 6, 2], ['scorpion', 7, 5]] }),
+    '5,2': R(`
+      ^^^^::^^^^
+      ^::::::C:^
+      ^:C::::::^
+      :::::^^:::
+      ::::^^^:::
+      ^::::::::^
+      ^C::::C::^
+      ^^^^::^^^^`, { name: 'Amber Sands', ...SAND, ents: [['scorpion', 3, 5], ['bat', 7, 2]] }),
+    '6,2': R(`
+      ^^^^::^^^^
+      ^:C::::::^
+      ^:::::YY:^
+      :::::::~~^
+      ::::::~~~^
+      ^:C:::Y~:^
+      ^::::::::^
+      ^^^^::^^^^`, { name: 'Palm Hollow', ...SAND, ents: [['crab', 4, 2], ['crab', 4, 5]] }),
+    '4,3': R(`
+      ^^^^^^^^^^
+      ^::::::::^
+      ^:C:::C::^
+      ^:::::::::
+      ^:::::::::
+      ^:C:::C::^
+      ^::::::::^
+      ^^^^^^^^^^`, { name: 'Scorpion Nest', ...SAND, clear: true, ents: [['scorpion', 3, 2], ['scorpion', 3, 5], ['scorpion', 6, 3]], items: [['firefly', 1, 3, 'clear'], ['purse', 2, 4, 'clear']] }),
+    '5,3': R(`
+      ^^^^::^^^^
+      ^::::::::^
+      ^::C:::::^
+      ::::::::::
+      ::::::C:::
+      ^::::::::^
+      ^OOOOOOOO^
+      ^^^^::^^^^`, { name: 'Southern Drop', ...SAND, ents: [['bat', 2, 2], ['skeleton', 7, 2]] }),
+    '6,3': R(`
+      ^^^^::^^^^
+      ^::g::g::^
+      ^:::::::C^
+      ::::g:::g^
+      :::::::::^
+      ^:g::g:::^
+      ^C:::::::^
+      ^^^^^^^^^^`, { name: 'Buried Kings', ...SAND, ents: [['skeleton', 2, 2], ['skeleton', 6, 4], ['wisp', 7, 6]] }),
+
+    // ---- the south-west: Murkwater
+    '0,4': R(`
+      TTTTTTTTTT
+      T.mm.,".TT
+      T.mmm.."~T
+      T..mm.....
+      T"........
+      T~~.mm.."T
+      T~~..mm..T
+      TTTT..TTTT`, { name: 'Murkwater', ...BOG, ents: [['toad', 5, 3], ['slime', 7, 5]], items: [['firefly', 1, 1]] }),
+    '1,4': R(`
+      ~~~~==~~~~
+      ~~~~==~~~~
+      T....:..,T
+      ....:::...
+      ..m..:....
+      T.mm...".T
+      T..m.".".T
+      TTTT..TTTT`, { name: 'Marsh Landing', ...BOG, ents: [['stone', 7, 2], ['slime', 2, 5]] }),
+    '2,4': R(`
+      TTTTTTTTTT
+      T~~~~~~~~T
+      T~..mm.~~T
+      ....mm====
+      ....mm====
+      T~..mm.~~T
+      T~~~~~~~~T
+      TTTTTTTTTT`, { name: 'Sinking Path', ...BOG, ents: [['toad', 5, 3], ['bat', 8, 4]] }),
+    '3,4': R(`
+      TTTTTTTTTT
+      T.*..~..*T
+      T..~~~~..T
+      ==.~~~~...
+      ==.~~~~...
+      T..~~~~..T
+      T.*....*.T
+      TTTT..TTTT`, { name: 'Lily Pool', ...BOG, ents: [['toad', 2, 5], ['toad', 7, 2]] }),
+    '0,5': R(`
+      TTTT..TTTT
+      T.rrr...~T
+      T.hdh..~~T
+      T..:......
+      T.,:......
+      T..m.."~~T
+      T~~~mm~~~T
+      TTTTTTTTTT`, { name: "Moggin's Hut", ...BOG, safe: true, warps: { '3,2': ['hut', 0, 0, 5, 5] } }),
+    '1,5': R(`
+      TTTT..TTTT
+      T.m....."T
+      T.mm..T..T
+      ....m.....
+      ..........
+      T"..mm.g.T
+      T.T..m...T
+      TTTTTTTTTT`, { name: 'Murkwater', ...BOG, ents: [['toad', 6, 5], ['wisp', 2, 1]] }),
+    '2,5': R(`
+      TTTTTTTTTT
+      T..~~~~..T
+      T.~~..~~.T
+      ..~~..~~..
+      ..~~~~~~..
+      T.~~~~~~.T
+      T........T
+      TTTTTTTTTT`, { name: 'Moonpool', ...BOG, ents: [['toad', 1, 6], ['bat', 8, 1]], items: [['firefly', 4, 2]] }),
+    '3,5': R(`
+      TTTT..TTTT
+      T.".....,T
+      T..T..T..T
+      ..........
+      ....,.....
+      T..T..T..T
+      T.,..."".T
+      TTTTTTTTTT`, { name: 'Tanglewood', ents: [['skeleton', 5, 3], ['slime', 2, 1], ['slime', 7, 5]] }),
+
+    // ---- the south-east: Far Coast
+    '4,4': R(`
+      TTTTTTTTTT
+      T..T..""TT
+      T.,..T...T
+      ...T....T.
+      .....T....
+      T.T.....,T
+      T..".T.*.T
+      TTTTTTTTTT`, { name: 'Russet Wood', ents: [['skeleton', 7, 2], ['slime', 3, 5], ['slime', 1, 2]] }),
+    '5,4': R(`
+      ^^^^::^^^^
+      T...::...T
+      T.,.::.n.T
+      ....::....
+      ::::::::::
+      T...::.,.T
+      T.*.::...T
+      TTTT::TTTT`, { name: 'Southmeet', ents: [['slime', 2, 5], ['bat', 7, 5]],
+        signs: { '7,2': 'North: Amber Sands\nSouth: Gullhaven\nWest: Murkwater. Why, though?' } }),
+    '6,4': R(`
+      ^^^^^^^^^^
+      T.^^D^^..T
+      T.^^%^^..T
+      .........T
+      :::::....T
+      T...::"".T
+      T.,.::""*T
+      TTTT::TTTT`, { name: 'Hollow Knoll', warps: { '4,1': ['grotto', 2, 0, 5, 5] }, ents: [['skeleton', 7, 3], ['slime', 2, 5]] }),
+    '4,5': R(`
+      TTTTTTTTTT
+      T..,....,T
+      T........T
+      ::::::::::
+      ::::::::::
+      ~~:::::~~~
+      ~~~~~~~~~~
+      ~~~~~~~~~~`, { name: 'Pebble Beach', ents: [['crab', 3, 3], ['crab', 6, 5]] }),
+    '5,5': R(`
+      TTTT::TTTT
+      T.rrr::..T
+      T.hdh::.nT
+      ::::::::::
+      ::::::::::
+      ~~~==~~~~~
+      ~~~==~~~~~
+      ~~~~~~~~~~`, { name: 'Gullhaven', safe: true, warps: { '3,2': ['cabin', 0, 0, 5, 5] }, ents: [['stone', 7, 1]],
+        signs: { '8,2': 'GULLHAVEN\nThe ferry is cancelled until someone relights the sky.' } }),
+    '6,5': R(`
+      TTTT::TTTT
+      T...::tt.T
+      T..:::tt.T
+      ::::::tt:~
+      :::::::::~
+      ~:::::::~~
+      ~~:Y::~~~~
+      ~~~~~~~~~~`, { name: 'Old Lighthouse', ents: [['crab', 3, 3], ['crab', 4, 5]], items: [['firefly', 8, 1]] }),
   } },
 
   home: { base: '_', music: 'world', rooms: { '0,0': R(`
@@ -182,6 +427,124 @@ export const MAPS = {
       #____M___#
       ##########`, { name: "Pip's Oddments", safe: true, warps: { '5,6': ['world', 1, 2, 7, 3, 'down'] }, ents: [['pip', 5, 2]],
         shop: { '2,3': ['elixir', 15], '4,3': ['mana', 30], '7,3': ['heart+', 40] } }) } },
+
+  tent: { base: '_', music: 'desert', rooms: { '0,0': R(`
+      ##########
+      #kk____ki#
+      #________#
+      #________#
+      #_p____p_#
+      #________#
+      #____M___#
+      ##########`, { name: "Isra's Tent", safe: true, warps: { '5,6': ['world', 5, 1, 3, 3, 'down'] }, ents: [['nomad', 5, 2]] }) } },
+
+  bazaar: { base: '_', music: 'desert', rooms: { '0,0': R(`
+      ##########
+      #kk____ki#
+      #________#
+      #_cccccc_#
+      #________#
+      #________#
+      #____M___#
+      ##########`, { name: "Zaza's Bazaar", safe: true, warps: { '5,6': ['world', 5, 1, 7, 3, 'down'] }, ents: [['zaza', 5, 2]], shop: { '3,3': ['elixir', 20], '7,3': ['mana', 50] } }) } },
+
+  hut: { base: '_', music: 'marsh', rooms: { '0,0': R(`
+      ##########
+      #kk____ki#
+      #________#
+      #________#
+      #_p____p_#
+      #________#
+      #____M___#
+      ##########`, { name: "Moggin's Hut", safe: true, warps: { '5,6': ['world', 0, 5, 3, 3, 'down'] }, ents: [['witch', 5, 2]] }) } },
+
+  cabin: { base: '_', music: 'world', rooms: { '0,0': R(`
+      ##########
+      #kk____ki#
+      #________#
+      #________#
+      #_p____p_#
+      #________#
+      #____M___#
+      ##########`, { name: "Sailor's Cabin", safe: true, warps: { '5,6': ['world', 5, 5, 3, 3, 'down'] }, ents: [['sailor', 5, 2]] }) } },
+
+  grotto: { base: '_', music: 'cave', rooms: {
+    '0,0': R(`
+      ##########
+      #i_p__p_i#
+      #_p____p_#
+      #________#
+      #_p____p_#
+      #________#
+      #____U___#
+      ##########`, { name: 'Secret Grotto', warps: { '5,6': ['world', 6, 1, 5, 3, 'down'] }, items: [['heart+', 5, 2]] }),
+    '2,0': R(`
+      ##########
+      #i_p__p_i#
+      #_p____p_#
+      #________#
+      #_p____p_#
+      #________#
+      #____U___#
+      ##########`, { name: 'Secret Grotto', warps: { '5,6': ['world', 6, 4, 4, 3, 'down'] }, items: [['firefly', 4, 2], ['purse', 5, 2]] }),
+    '4,0': R(`
+      ##########
+      #i_p__p_i#
+      #_p____p_#
+      #________#
+      #_p____p_#
+      #________#
+      #____U___#
+      ##########`, { name: 'Secret Grotto', warps: { '5,6': ['world', 2, 1, 1, 3, 'down'] }, items: [['mana', 5, 2]] }),
+  } },
+
+  vault: { base: '_', music: 'cave', rooms: {
+    '1,2': R(`
+      ####LL####
+      #i______i#
+      #__p__p__#
+      __________
+      __________
+      #__p__p__#
+      #____U___#
+      ##########`, { name: 'Storm Vault', warps: { '5,6': ['world', 6, 0, 5, 3, 'down'] }, ents: [['scorpion', 2, 1], ['bat', 7, 1]] }),
+    '2,2': R(`
+      ##########
+      #__O__O__#
+      #__O__O__#
+      ___O__O__#
+      ___O__O__#
+      #__O__O__#
+      #__O__O__#
+      ##########`, { name: 'Broken Bridge', ents: [['skeleton', 4, 2], ['bat', 7, 5]], items: [['key', 8, 3]] }),
+    '0,2': R(`
+      ##########
+      #i______i#
+      #_S____S_#
+      #_________
+      #_________
+      #_S____S_#
+      #i______i#
+      ##########`, { name: 'Guard Room', clear: true, ents: [['knight', 2, 3], ['mage', 4, 1]], items: [['mana', 4, 3, 'clear']] }),
+    '1,1': R(`
+      ####XX####
+      #l__OO__l#
+      #~~~__~~~#
+      #________#
+      #________#
+      #~~~~~~~~#
+      #________#
+      ####__####`, { name: 'Flooded Hall', torches: true, ents: [['wisp', 2, 3], ['wisp', 7, 3]] }),
+    '1,0': R(`
+      ##########
+      #i______i#
+      #________#
+      #________#
+      #________#
+      #________#
+      #i______i#
+      ####__####`, { name: 'Storm Shrine', clear: true, ents: [['golem', 4, 1]], items: [['storm', 5, 3, 'clear']] }),
+  } },
 
   crypt: { base: '_', music: 'cave', rooms: {
     '0,1': R(`
@@ -340,8 +703,11 @@ export const MAPS = {
   } },
 };
 
-export const SOLID = new Set([...'T^~bgnrhtZ#liSpLXck']);
+export const SOLID = new Set([...'T^~bgnrhtZ#liSpLXckCY%']);
 export const START = ['world', 1, 2, 5, 4];
+export const FLIES = 8;
+// Waystones: room -> where you arrive
+export const STONES = { '1,2': [7, 5], '2,0': [6, 6], '5,1': [3, 6], '1,4': [7, 3], '5,5': [7, 2] };
 
 // What to do next: shown on the pause screen and by the Elder.
 export function objective(G) {
@@ -349,20 +715,35 @@ export function objective(G) {
   if (!s.spells.includes('ember')) return 'Find the EMBER rune in the crypt. Go west, then south to the Old Graves.';
   if (!s.spells.includes('frost')) return 'Burn the brambles far to the east, then seek the FROST rune in the snow.';
   if (!s.spells.includes('gale')) return 'Freeze a path over Mirror Lake, north-west. The GALE rune sleeps on the bluff.';
+  if (!s.spells.includes('storm')) return 'Dash the Long Drop, east of Bramble Gate. The STORM rune lies in the far desert.';
   return 'Climb the Hollow Tower beyond the Stony Hills. Dash over the chasm.';
 }
+
+const girlChat = G => [G.s.spells.length > 1 ? 'Wow, you can do ICE? Do the pond! Do the pond!'
+    : G.s.spells.length ? 'Your sleeve is on fire. Is that normal for wizards?'
+      : 'Tall grass hides glims. I am not allowed a stick, so you should hit it for me.'];
 
 export const TALK = {
   elder: G => G.s.flags.metElder ? [objective(G)] : (G.s.flags.metElder = 1, [
     'ELDER: Wren! You felt it too? The Great Lantern has gone dark.',
     'The Hollow King took its flame to his tower, and night creeps closer to our doors.',
-    'Three runes can unseal the tower: EMBER, FROST and GALE. Each will teach you its magic.',
+    'Four runes can unseal the tower: EMBER, FROST, GALE and STORM. Each will teach you its magic.',
     objective(G),
     'Your staff will do for now. Press A to swing it. START shows your map.',
   ]),
-  girl: G => [G.s.spells.length > 1 ? 'Wow, you can do ICE? Do the pond! Do the pond!'
-    : G.s.spells.length ? 'Your sleeve is on fire. Is that normal for wizards?'
-      : 'Tall grass hides glims. I am not allowed a stick, so you should hit it for me.'],
+  girl: G => {
+    const s = G.s, n = s.flies;
+    if (n >= 4 && !s.flags.flies4) { s.flags.flies4 = 1; return { pages: ['You found four of my fireflies! Here, this bottle tastes funny. You have it.'], done: () => G.gain('mana') }; }
+    if (n >= FLIES && !s.flags.flies8) { s.flags.flies8 = 1; return { pages: ['All eight! They missed you. I mean me. Take my best treasure!'], done: () => G.gain('heart+') }; }
+    if (n) return [n >= FLIES ? 'They glow all night now. I am not even scared of the dark.' : `My fireflies flew off when it got dark. You have found ${n} of ${FLIES}! Bring me four for a prize.`];
+    return girlChat(G);
+  },
+  nomad: G => [G.s.spells.includes('storm') ? 'ISRA: Thunder walks with you! Try it on the cracked rocks. My people hid things behind them.'
+    : 'ISRA: The Storm Vault stands to the north-east, past the oasis. Its keeper is stone. Watch the ground when it stamps.'],
+  zaza: () => ['ZAZA: Fine goods, honest sand! Press A at the counter, my friend.'],
+  witch: G => (G.heal(), ['MOGGIN: Sit. Drink. Do not ask what is in it. There, all better.', G.s.spells.includes('storm') ? 'I hear three cracked rocks hum: hills, cliffs and knoll.' : 'Toads spit when they land. Hit them as they gulp.']),
+  sailor: () => ['Lights on the water, they say. I say fireflies. One is stuck behind the lighthouse.', 'Touch every waystone you see. They remember each other, and they will carry you.'],
+  stone: G => G.waystone(),
   fisher: G => [G.s.spells.includes('frost') ? 'Frost magic! You could walk clean out to that island, east of here.'
     : 'Nothing biting. There is an island east of the cove, but I am no swimmer.'],
   pip: () => ['PIP: Welcome, welcome! Step up to the counter and press A on what you fancy.'],
@@ -373,6 +754,8 @@ export const ITEM_TEXT = {
   ember: 'You learned EMBER! Press B to cast fire. It burns brambles and lights torches.',
   frost: 'You learned FROST! It chills foes and turns water to ice. SELECT swaps spells.',
   gale: 'You learned GALE! Dash on the wind, over pits and past danger.',
+  storm: 'You learned STORM! Lightning strikes through every foe in line and shatters cracked rock.',
+  purse: 'A fat purse! 20 glims.',
   key: 'You found a rusty key.',
   'heart+': 'A heart vessel! You can take more hits now.',
   mana: 'A mana vessel! You can hold more magic.',

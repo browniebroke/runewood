@@ -1,11 +1,12 @@
 // Game rules. No DOM in here, so the test bot can play it in Node.
-import { MAPS, SOLID, START, TALK, ITEM_TEXT, objective } from './maps.js';
+import { MAPS, SOLID, START, TALK, ITEM_TEXT, STONES, FLIES, objective } from './maps.js';
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const HOSTILE = {
   slime: { hp: 2 }, bat: { hp: 1, fly: 1 }, skeleton: { hp: 3 }, wisp: { hp: 2, fly: 1 },
   knight: { hp: 5 }, mage: { hp: 4, fly: 1 }, bigslime: { hp: 8, size: 24 }, king: { hp: 18, size: 24, fly: 1 },
+  crab: { hp: 2 }, toad: { hp: 3 }, scorpion: { hp: 3 }, golem: { hp: 12, size: 24 },
 };
 export const SPELL_COST = 2;
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -21,7 +22,7 @@ export class Game {
 
   // ---- lifecycle
   newGame() {
-    this.s = { hp: 6, maxhp: 6, mp: 8, maxmp: 8, glims: 0, keys: {}, spells: [], spell: 0, elixir: 0, flags: {}, visited: {}, time: 0, deaths: 0 };
+    this.s = { hp: 6, maxhp: 6, mp: 8, maxmp: 8, glims: 0, keys: {}, spells: [], spell: 0, elixir: 0, flies: 0, flags: {}, visited: {}, time: 0, deaths: 0 };
     this.setCheckpoint(START); this.enter(...START);
     this.say(['Wren wakes to a dark morning. The Great Lantern on the hill is out.', 'The Elder will know what to do. The house with the left door is theirs.']);
   }
@@ -31,7 +32,7 @@ export class Game {
     this.s = d.s; this.checkpoint = d.checkpoint;
     this.enter(...d.checkpoint);
   }
-  save() { this.saveFn({ v: 1, s: this.s, checkpoint: this.checkpoint }); this.hasSave = true; }
+  save() { this.saveFn({ v: 2, s: this.s, checkpoint: this.checkpoint }); this.hasSave = true; }
   setCheckpoint(c) { this.checkpoint = c; }
 
   // ---- rooms
@@ -44,11 +45,11 @@ export class Game {
     const def = MAPS[map].rooms[`${rx},${ry}`], f = this.s.flags, id = `${map}:${rx},${ry}`;
     const base = def.base || MAPS[map].base;
     const tiles = def.tiles.map((row, y) => [...row].map((c, x) => {
-      if (c === 'b' && f[`${id}:${x},${y}`]) return base;
+      if ((c === 'b' || c === '%') && f[`${id}:${x},${y}`]) return base;
       if (c === 'L' && f[id + ':lock']) return base;
       if (c === 'X' && f[id + ':open']) return base;
       if (c === 'l' && f[id + ':open']) return 'i';
-      if (c === 'Z' && this.s.spells.length === 3) return 'D';
+      if (c === 'Z' && this.s.spells.length === 4) return 'D';
       return c;
     }));
     this.room = { map, rx, ry, def, id, base, tiles, ents: [], shots: [], items: [], age: 0 };
@@ -59,7 +60,7 @@ export class Game {
       this.spawn(type, x * 16, y * 16);
     }
     this.placeItems();
-    if (map === 'world') this.s.visited[`${rx},${ry}`] = 1;
+    if (map === 'world') { this.s.visited[`${rx},${ry}`] = 1; this.s.last = ['world', rx, ry]; }
     if (def.checkpoint) this.setCheckpoint([map, rx, ry, 5, 6]);
     this.banner = { text: def.name, t: this.lastName === def.name ? 0 : 100 };
     this.lastName = def.name;
@@ -82,7 +83,11 @@ export class Game {
     });
   }
   tile(tx, ty) {
-    if (tx < 0 || ty < 0 || tx > 9 || ty > 7) return this.neighbour(Math.sign(tx < 0 ? -1 : tx > 9 ? 1 : 0), ty < 0 ? -1 : ty > 7 ? 1 : 0) ? ' ' : '#';
+    if (tx < 0 || ty < 0 || tx > 9 || ty > 7) {
+      // Look at the real tile next door, so nobody walks off the ice into a tree.
+      const dx = tx < 0 ? -1 : tx > 9 ? 1 : 0, dy = ty < 0 ? -1 : ty > 7 ? 1 : 0, c = this.neighbour(dx, dy)?.tiles[ty - dy * 8][tx - dx * 10];
+      return !c || (SOLID.has(c) && !'~bLX%'.includes(c)) ? '#' : ' ';
+    }
     return this.room.tiles[ty][tx];
   }
   neighbour(dx, dy) { const { map, rx, ry } = this.room; return MAPS[map].rooms[`${rx + dx},${ry + dy}`]; }
@@ -106,7 +111,7 @@ export class Game {
   say(pages, done) {
     this.dialog = { pages: pages.flatMap(paginate), i: 0, n: 0, done };
   }
-  ask(text, yes) { this.say([text]); this.dialog.ask = yes; this.dialog.sel = 0; }
+  ask(text, yes, no) { this.say([text]); this.dialog.ask = yes; this.dialog.no = no; this.dialog.sel = 0; }
   heal() { this.s.hp = this.s.maxhp; this.s.mp = this.s.maxmp; this.sfx('heal'); }
 
   // ---- main tick. inp: {up,down,left,right,a,b} held; pressed: Set of names
@@ -129,7 +134,7 @@ export class Game {
     }
     if (d.ask && d.i === d.pages.length - 1) {
       if (['left', 'right', 'up', 'down'].some(k => pressed.has(k))) { d.sel ^= 1; this.sfx('blip'); }
-      if (act) { this.dialog = null; if (d.sel === 0 && !pressed.has('b')) d.ask(); }
+      if (act) { this.dialog = null; if (d.sel === 0 && !pressed.has('b')) d.ask(); else if (!pressed.has('b')) d.no?.(); }
       return;
     }
     if (act) { d.n = 0; if (++d.i >= d.pages.length) { this.dialog = null; d.done?.(); } }
@@ -210,7 +215,8 @@ export class Game {
         : dx ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
       p.dir = want;
     }
-    const v = (p.atk ? .5 : 1.15) * (dx && dy ? .75 : 1);
+    const mud = this.tile(Math.floor((p.x + 8) / 16), Math.floor((p.y + 11) / 16)) === 'm';
+    const v = (p.atk ? .5 : mud ? .65 : 1.15) * (dx && dy ? .75 : 1);
     const mx = dx && this.canStand(p.x + dx * v, p.y), my = dy && this.canStand(p.x, p.y + dy * v);
     if (mx) p.x += dx * v;
     if (my && this.canStand(p.x, p.y + dy * v)) p.y += dy * v;
@@ -248,23 +254,39 @@ export class Game {
     const tx = Math.floor(a.x / 16), ty = Math.floor(a.y / 16), c = this.tile(tx, ty), k = `${tx},${ty}`;
     if (c === 'c') {
       if (room.def.shop?.[k]) { this.buy(k); return true; }
-      npc = room.ents.find(e => e.type === 'pip');
+      npc = room.ents.find(e => !e.hostile);
     }
-    if (npc) { npc.dir = OPP[this.p.dir]; this.say(TALK[npc.type](this)); return true; }
+    if (npc) { npc.dir = OPP[this.p.dir]; const t = TALK[npc.type](this); if (t) this.say(t.pages || t, t.done); return true; }
     const text = room.def.signs?.[k]
-      || (c === 'Z' && 'Three empty sockets glow on the door: a flame, a snowflake, a gust of wind.')
-      || (c === 'L' && 'It is locked.') || (c === 'g' && 'The name has worn away.')
+      || (c === 'Z' && 'Four empty sockets glow on the door: a flame, a snowflake, a gust of wind, a bolt.')
+      || (c === 'L' && 'It is locked.') || (c === '%' && 'The rock is cracked right through. A great shock might shatter it.') || (c === 'g' && 'The name has worn away.')
       || (c === 'k' && 'Shelves of very old, very dull books.');
     if (!text) return false;
     this.say([text]);
     return true;
   }
+  soldKey(k) { return `sold:${this.room.map}:${k}`; }
+  // Waystones: touch one to wake it, then hop between any you have woken.
+  waystone() {
+    const { room, s } = this, here = `${room.rx},${room.ry}`, known = k => s.flags['stone:' + k];
+    const fresh = !known(here);
+    s.flags['stone:' + here] = 1;
+    const list = Object.keys(STONES).filter(k => k !== here && known(k));
+    const offer = i => {
+      if (i >= list.length) return this.say(['The waystone hums quietly.']);
+      const [x, y] = list[i].split(',').map(Number);
+      this.ask(`Travel to ${MAPS.world.rooms[list[i]].name}?`, () => { this.mode = 'warp'; this.warp = { t: 0, to: ['world', x, y, ...STONES[list[i]], 'down'] }; this.sfx('gale'); }, () => offer(i + 1));
+    };
+    if (fresh) { this.sfx('secret'); this.save(); return { pages: [list.length ? 'The waystone wakes and calls to the others.' : 'The waystone wakes. Wake another, and you can travel between them.'], done: () => list.length && offer(0) }; }
+    offer(0);
+    return null;
+  }
   buy(k) {
-    const s = this.s, [kind, price] = this.room.def.shop[k], flag = 'sold:' + k;
+    const s = this.s, [kind, price] = this.room.def.shop[k], flag = this.soldKey(k), who = this.room.map === 'shop' ? 'PIP' : 'ZAZA';
     const names = { elixir: 'Phoenix elixir', mana: 'Mana vessel', 'heart+': 'Heart vessel' };
-    if (s.flags[flag] || (kind === 'elixir' && s.elixir)) return this.say([kind === 'elixir' ? 'PIP: One elixir per wizard. House rule.' : 'PIP: All sold out of that one!']);
+    if (s.flags[flag] || (kind === 'elixir' && s.elixir)) return this.say([kind === 'elixir' ? `${who}: One elixir per wizard. House rule.` : `${who}: All sold out of that one!`]);
     this.ask(`${names[kind]} for ${price} glims?`, () => {
-      if (s.glims < price) return this.say(['PIP: Bit short on glims, friend. Try smashing some pots. Not mine.']);
+      if (s.glims < price) return this.say([`${who}: Bit short on glims, friend. Try smashing some pots. Not mine.`]);
       s.glims -= price;
       if (kind !== 'elixir') s.flags[flag] = 1;
       this.gain(kind);
@@ -296,7 +318,8 @@ export class Game {
     s.mp -= SPELL_COST; p.regen = -20; p.cast = 18; this.sfx(spell);
     const [dx, dy] = DIRS[p.dir];
     if (spell === 'gale') { p.dash = 11; p.inv = Math.max(p.inv, 16); return; }
-    this.room.shots.push({ kind: spell, x: p.x + 8 + dx * 6, y: p.y + 9 + dy * 6, vx: dx * 2.5, vy: dy * 2.5, life: spell === 'frost' ? 24 : 40 });
+    this.room.shots.push({ kind: spell, x: p.x + 8 + dx * 6, y: p.y + 9 + dy * 6, vx: dx * 2.5, vy: dy * 2.5, life: spell === 'frost' ? 24 : 40, hits: new Set() });
+    if (spell === 'storm') { const o = this.room.shots.at(-1); o.vx *= 2; o.vy *= 2; o.trail = []; }
   }
   stepDash() {
     const p = this.p, [dx, dy] = DIRS[p.dir];
@@ -324,6 +347,7 @@ export class Game {
     p.dash = 0; p.kx = p.ky = 0;
     if (dx) p.x = dx < 0 ? 146 : -2; else p.y = dy < 0 ? 112 : -6;
     this.setRoom(old.map, old.rx + dx, old.ry + dy);
+    for (const [x, y, c] of this.boxTiles(this.feet())) if (c === '~') this.setTile(x, y, 'I'); // came over the ice
     this.mode = 'scroll';
     this.scroll = { from: old, dx, dy, t: 0, len: dx ? 34 : 28 };
   }
@@ -353,15 +377,17 @@ export class Game {
     if (kind === 'heart') { s.hp = Math.min(s.maxhp, s.hp + 2); return this.sfx('heart'); }
     if (kind === 'spark') { s.mp = Math.min(s.maxmp, s.mp + 4); return this.sfx('heart'); }
     if (kind === 'glim') { s.glims = Math.min(99, s.glims + 1); return this.sfx('coin'); }
+    if (kind === 'purse') s.glims = Math.min(99, s.glims + 20);
+    if (kind === 'firefly') s.flies++;
     if (kind === 'key') s.keys[this.room.map] = (s.keys[this.room.map] || 0) + 1;
     if (kind === 'heart+') { s.maxhp += 2; s.hp = s.maxhp; }
     if (kind === 'mana') { s.maxmp += 4; s.mp = s.maxmp; }
     if (kind === 'elixir') s.elixir = 1;
-    if (['ember', 'frost', 'gale'].includes(kind)) { s.spells.push(kind); s.spell = s.spells.length - 1; s.hp = s.maxhp; s.mp = s.maxmp; this.flash = 16; }
+    if (['ember', 'frost', 'gale', 'storm'].includes(kind)) { s.spells.push(kind); s.spell = s.spells.length - 1; s.hp = s.maxhp; s.mp = s.maxmp; this.flash = 16; }
     this.sfx('fanfare');
     this.p.hold = kind;
-    const pages = [ITEM_TEXT[kind]];
-    if (s.spells.length === 3 && kind === 'gale') pages.push('Far to the east, a great seal cracks. The Hollow Tower is open.');
+    const pages = [kind === 'firefly' ? `A lost firefly! That makes ${s.flies} of ${FLIES}. ${s.flies === 1 ? 'A little girl in Runewood is missing hers.' : ''}`.trim() : ITEM_TEXT[kind]];
+    if (s.spells.length === 4 && kind === 'storm') pages.push('Far to the west, a great seal cracks. The Hollow Tower is open.');
     this.say(pages, () => { this.p.hold = null; if (kind === 'lantern') this.win(); });
   }
   win() {
@@ -413,12 +439,13 @@ export class Game {
       return;
     }
     if (o.kind === 'frost' && c === '~') { this.setTile(tx, ty, 'I'); this.sfx('ice'); }
-    if (o.kind === 'ember' && c === 'b') {
-      this.sfx('burn'); o.life = 0;
+    if (o.trail) { o.trail.push([o.x, o.y]); if (o.trail.length > 6) o.trail.shift(); }
+    if ((o.kind === 'ember' && c === 'b') || (o.kind === 'storm' && c === '%')) {
+      this.sfx(c === 'b' ? 'burn' : 'smash'); if (c === '%') this.shake = 12; o.life = 0;
       const burn = (x, y) => {
-        if (this.tile(x, y) !== 'b') return;
+        if (this.tile(x, y) !== c) return;
         this.s.flags[`${room.id}:${x},${y}`] = 1; this.setTile(x, y, room.base);
-        this.fx.push({ kind: 'flame', x: x * 16, y: y * 16, t: 30 });
+        if (c === 'b') this.fx.push({ kind: 'flame', x: x * 16, y: y * 16, t: 30 }); else this.puff(x * 16, y * 16, 'shard');
         for (const [dx, dy] of Object.values(DIRS)) burn(x + dx, y + dy);
       };
       burn(tx, ty); this.save(); return;
@@ -429,8 +456,9 @@ export class Game {
       if (room.def.torches && !room.tiles.flat().includes('l')) this.openShutters();
       return;
     }
-    for (const e of room.ents) if (e.hostile && o.life > 0 && hit({ x: o.x - 5, y: o.y - 5, w: 10, h: 10 }, e)) {
-      o.life = 0; this.damage(e, 2, o.kind, Math.abs(o.vx) > Math.abs(o.vy) ? (o.vx > 0 ? 'right' : 'left') : o.vy > 0 ? 'down' : 'up');
+    for (const e of room.ents) if (e.hostile && o.life > 0 && !o.hits?.has(e) && hit({ x: o.x - 5, y: o.y - 5, w: 10, h: 10 }, e)) {
+      if (o.kind === 'storm') o.hits.add(e); else o.life = 0;
+      this.damage(e, 2, o.kind, Math.abs(o.vx) > Math.abs(o.vy) ? (o.vx > 0 ? 'right' : 'left') : o.vy > 0 ? 'down' : 'up');
     }
     if (SOLID.has(c) && c !== '~') { o.life = 0; this.puff(o.x - 8, o.y - 8, 'dot'); }
   }
@@ -443,9 +471,9 @@ export class Game {
       e.inv = 12; return;
     }
     if (e.type === 'king' && kind !== 'staff') n = 1;
-    if (e.type === 'knight' && !e.dizzy && !e.ice && kind !== 'frost' && dir === OPP[e.dir]) { this.sfx('clang'); e.inv = 10; this.knock(e, dir, 1.5); this.p.kx = -DIRS[dir][0] * 2; this.p.ky = -DIRS[dir][1] * 2; return; }
+    if (e.type === 'knight' && !e.dizzy && !e.ice && kind !== 'frost' && kind !== 'storm' && dir === OPP[e.dir]) { this.sfx('clang'); e.inv = 10; this.knock(e, dir, 1.5); this.p.kx = -DIRS[dir][0] * 2; this.p.ky = -DIRS[dir][1] * 2; return; }
     if (e.type === 'wisp') { if (kind === 'ember') { this.sfx('clang'); return; } if (kind === 'frost') n = 9; }
-    if (kind === 'frost' && e.type !== 'king') { e.ice = e.type === 'bigslime' ? 60 : 130; n = Math.max(1, n - 1); }
+    if (kind === 'frost' && e.type !== 'king') { e.ice = e.w > 16 ? 60 : 130; n = Math.max(1, n - 1); }
     e.hp -= n; e.inv = 14; this.sfx('hit'); this.knock(e, dir, e.w > 16 ? 1 : 3);
     if (e.hp > 0) return;
     e.dead = true; this.puff(e.x + e.w / 2 - 8, e.y + e.h / 2 - 8); this.sfx('kill');
@@ -459,7 +487,7 @@ export class Game {
   foeMove(e, dx, dy) {
     const ok = (x, y) => {
       if (x < 6 || y < 6 || x + e.w > 154 || y + e.h > 122) return false;
-      return this.boxTiles({ x: x + 2, y: y + 4, w: e.w - 4, h: e.h - 5 }).every(([, , c]) => e.fly ? !SOLID.has(c) || '~bpgn'.includes(c) : !SOLID.has(c) && c !== 'O' && c !== 'U' && c !== 'D');
+      return this.boxTiles({ x: x + 2, y: y + 4, w: e.w - 4, h: e.h - 5 }).every(([, , c]) => e.fly ? !SOLID.has(c) || '~bpgn%C'.includes(c) : !SOLID.has(c) && c !== 'O' && c !== 'U' && c !== 'D');
     };
     let moved = true;
     if (dx) { if (ok(e.x + dx, e.y)) e.x += dx; else moved = false; }
@@ -482,13 +510,41 @@ export class Game {
     this['f_' + e.type](e, dx, dy, d, face);
     const m = e.w > 16 ? 4 : 3;
     if (!e.dead && !(e.type === 'king' && e.stun) && hit({ x: e.x + m, y: e.y + m, w: e.w - m * 2, h: e.h - m * 2 }, { x: p.x + 4, y: p.y + 5, w: 8, h: 10 }))
-      this.hurt(e.type === 'knight' || e.type === 'king' || e.type === 'bigslime' ? 2 : 1, e);
+      this.hurt(e.type === 'knight' || e.w > 16 ? 2 : 1, e);
   }
   f_slime(e, dx, dy, d) {
     const c = e.t % 70;
     if (c === 40) { const near = d < 56 ? 1 : 0, a = near ? Math.atan2(dy, dx) : Math.random() * 6.28; e.vx = Math.cos(a) * .8; e.vy = Math.sin(a) * .8; }
     e.hop = c >= 40;
     if (e.hop) this.foeMove(e, e.vx, e.vy);
+  }
+  f_crab(e, dx, dy) {
+    if (e.t % 50 === 0) e.vx = Math.abs(dy) < 14 ? Math.sign(dx) * 1.3 : [-.6, 0, .6][rnd(3)];
+    if (!this.foeMove(e, e.vx, e.t % 100 < 30 ? Math.sign(dy) * .35 : 0)) e.vx *= -1;
+  }
+  f_toad(e, dx, dy, d) {
+    const c = e.t % 110;
+    if (c === 60) { e.vx = dx / d * 1.3; e.vy = dy / d * 1.3; }
+    e.hop = c >= 60 && c < 88;
+    if (e.hop) this.foeMove(e, e.vx, e.vy);
+    if (c === 96 && d < 90) this.shoot(e, 'orb', 1);
+  }
+  f_scorpion(e, dx, dy, d, face) {
+    if (e.rush) { const [vx, vy] = DIRS[e.dir]; if (!this.foeMove(e, vx * 1.9, vy * 1.9) || --e.rush === 0) { e.rush = 0; e.t = 1; } return; }
+    if (e.wind) { if (--e.wind === 0) e.rush = 30; return; }
+    if (e.t > 60 && d < 84 && Math.min(Math.abs(dx), Math.abs(dy)) < 6) { face(); e.wind = 18; return; }
+    if (e.t % 45 === 0) e.dir = Object.keys(DIRS)[rnd(4)];
+    const [vx, vy] = DIRS[e.dir]; if (e.t % 45 < 30) this.foeMove(e, vx * .6, vy * .6);
+  }
+  f_golem(e, dx, dy, d) {
+    const c = e.t % 150, low = e.hp <= 6;
+    if (c < 90) this.foeMove(e, dx / d * .4, dy / d * .4);
+    e.wind = c >= 90 && c < 120;
+    if (c === 120) {
+      this.shake = 12; this.sfx('thud');
+      const n = low ? 10 : 7, x = e.x + 12, y = e.y + 14, off = Math.random();
+      for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2; this.room.shots.push({ kind: 'orb', foe: true, x, y, vx: Math.cos(a) * 1.1, vy: Math.sin(a) * 1.1, life: 130 }); }
+    }
   }
   f_bigslime(e, dx, dy, d) {
     const c = e.t % 80;

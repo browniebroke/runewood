@@ -9,7 +9,7 @@ const store = {
 };
 const $ = s => document.querySelector(s), root = $('.shell'), canvas = $('canvas');
 const sound = new Sound(!!store.get('muted'));
-const game = new Game({ sfx: k => sound.sfx(k), music: k => sound.play(k), save: d => store.set('save', d), load: () => { const d = store.get('save'); return d?.v === 1 ? d : null; } });
+const game = new Game({ sfx: k => sound.sfx(k), music: k => sound.play(k), save: d => store.set('save', d), load: () => { const d = store.get('save'); return d?.v === 2 ? d : null; } });
 const view = new Renderer(canvas), input = new Input(root, () => sound.unlock());
 
 // Size the screen so that each game pixel covers a whole number of device pixels.

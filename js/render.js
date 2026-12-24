@@ -1,6 +1,6 @@
 // Draws the game at 160x144 in four greys, then maps the greys to the chosen palette.
 import { SPRITES, glyph } from './art.js';
-import { MAPS } from './maps.js';
+import { MAPS, FLIES } from './maps.js';
 import { DIRS, objective } from './game.js';
 
 export const PALETTES = {
@@ -46,6 +46,7 @@ export class Renderer {
 
   // ---- tiles
   ground(ch, x, y, tx, ty) {
+    ch = ch === '=' ? ':' : ch;
     const h = (tx * 7 + ty * 13 + tx * ty * 3) % 5;
     if (ch === '_') {
       this.rect(x, y, 16, 16, 1); this.rect(x, y, 16, 1, 2); this.rect(x, y, 1, 16, 2); this.rect(x + 1, y + 1, 14, 1, 0);
@@ -71,6 +72,15 @@ export class Renderer {
       if (above && above !== '~' && above !== 'I') { this.rect(x, y, 16, 3, 1); this.rect(x, y + 3, 16, 1, 3); }
       return;
     }
+    if (ch === '=') {
+      this.rect(x, y, 16, 16, 1); for (let i = 0; i < 16; i += 4) this.rect(x + i, y, 1, 16, 2);
+      if ('~='.includes(above) || !above) { this.rect(x + 3, y + 5, 1, 1, 3); }
+      const side = c => c === '~' || c === 'I';
+      if (side(room.tiles[ty][tx - 1])) this.rect(x, y, 2, 16, 3); if (side(room.tiles[ty][tx + 1])) this.rect(x + 14, y, 2, 16, 3);
+      if (side(above)) this.rect(x, y, 16, 2, 3); if (side(room.tiles[ty + 1]?.[tx])) this.rect(x, y + 14, 16, 2, 3);
+      return;
+    }
+    if (ch === 'm') { this.rect(x, y, 16, 16, 1); const p = (f >> 1) + tx + ty & 3; this.rect(x + 3, y + 4, 6, 1, 2); this.rect(x + 8, y + 10, 5, 1, 2); this.rect(x + 10 - p, y + 6, 2, 2, 2); this.rect(x + 3 + p, y + 12, 2, 1, 0); return; }
     if (ch === 'I') { this.rect(x, y, 16, 16, 0); this.rect(x, y + 15, 16, 1, 2); this.rect(x + 15, y, 1, 16, 1); for (let i = 0; i < 5; i++) { this.rect(x + 3 + i, y + 8 - i, 1, 1, 1); this.rect(x + 7 + i, y + 12 - i, 1, 1, 1); } return; }
     if (ch === 'O') { this.rect(x, y, 16, 16, 3); if (above !== 'O') { this.rect(x, y, 16, 3, 2); for (let i = 0; i < 16; i += 4) this.rect(x + i, y + 3, 2, 2, 2); } return; }
     if (ch === '#' || ch === 't') return this.spr('brick', x, y);
@@ -78,7 +88,7 @@ export class Renderer {
     if (ch === ',') { for (const [a, b] of [[3, 9], [9, 4]]) { this.rect(x + a, y + b, 1, 3, 2); this.rect(x + a + 2, y + b - 1, 1, 4, 2); this.rect(x + a + 4, y + b, 1, 3, 2); } return; }
     if (ch === '*') { const s = f >> 1 & 1; for (const [a, b] of [[3, 3], [9, 9]]) { this.rect(x + a + 1, y + b - s, 2, 4, 2); this.rect(x + a, y + b + 1 - s, 4, 2, 2); this.rect(x + a + 1, y + b + 1 - s, 2, 2, 0); this.rect(x + a + 1, y + b + 4, 1, 2, 2); } return; }
     if (ch === 'M') { this.rect(x + 1, y + 4, 14, 11, 3); this.rect(x + 2, y + 5, 12, 9, 2); this.rect(x + 4, y + 7, 8, 5, 0); return; }
-    const k = { T: base === 's' ? 'pine' : 'tree', '^': 'rock', '"': 'grass_tall', b: 'bramble', g: 'grave', n: 'sign', r: 'roof', h: 'housewall', d: 'housedoor', Z: 'sealed', D: 'doorway',
+    const k = { T: base === 's' ? 'pine' : 'tree', '^': 'rock', '%': 'cracked', C: 'cactus', Y: 'palm', '"': 'grass_tall', b: 'bramble', g: 'grave', n: 'sign', r: 'roof', h: 'housewall', d: 'housedoor', Z: 'sealed', D: 'doorway',
       l: 'torch', i: 'torch_lit', S: 'statue', p: 'pot', L: 'locked', X: 'shutter', U: 'stairs', c: 'counter', k: 'shelf' }[ch];
     if (k) this.spr(k, x, y, ch === 'i' && f & 1);
     if (ch === 'i' && f & 1) this.rect(x + 7, y - 1, 1, 1, 3);
@@ -90,10 +100,14 @@ export class Renderer {
   ent(e, ox, oy) {
     const x = e.x + ox, y = e.y + oy, f = this.t >> 3 & 1;
     if (e.inv && this.t & 2 && e.hostile) return;
-    if (!e.hostile) return this.spr(e.type, x, y + (e.type === 'spirit' ? Math.sin(this.t / 16) * 2 : this.t >> 5 & 1 && e.type !== 'pip' ? 1 : 0));
+    if (!e.hostile) return this.spr(e.type, x, y + (e.type === 'spirit' ? Math.sin(this.t / 16) * 2 : this.t >> 5 & 1 && !['pip', 'zaza', 'stone'].includes(e.type) ? 1 : 0));
     if (e.fly && e.type !== 'king') this.rect(x + 5, y + 15, 6, 1, 2);
     if (e.type === 'slime') this.spr(e.hop ? 'slime_hop' : 'slime', x, y);
     else if (e.type === 'bigslime') { this.spr('bigslime', x, y - (e.hop ? 4 : f)); }
+    else if (e.type === 'toad') this.spr(e.hop ? 'toad_hop' : 'toad', x, y - (e.hop ? 2 : 0));
+    else if (e.type === 'scorpion') this.spr('scorpion_side', x + (e.wind ? (this.t & 2 ? 1 : -1) : 0), y + (f && !e.wind ? 1 : 0), e.dir === 'left' || e.dir === 'up');
+    else if (e.type === 'crab') this.spr('crab', x + (f ? 1 : 0), y);
+    else if (e.type === 'golem') { this.spr('golem', x, y - (e.wind ? 5 : f)); if (e.wind) this.text('!', x + 10, y - 14); }
     else if (e.type === 'bat') this.spr(f && !e.still ? 'bat_up' : 'bat', x, y);
     else if (e.type === 'skeleton') this.spr('skeleton' + (f + 1), x, y);
     else if (e.type === 'knight') {
@@ -120,6 +134,7 @@ export class Renderer {
     const { x, y } = o;
     if (o.kind === 'ember' || o.kind === 'fire') this.flame(x, y + 2, this.t >> 2);
     else if (o.kind === 'frost') { this.rect(x - 1, y - 4, 2, 8, 3); this.rect(x - 4, y - 1, 8, 2, 3); this.rect(x - 2, y - 2, 4, 4, 1); this.rect(x - 1, y - 1, 2, 2, 0); }
+    else if (o.kind === 'storm') { (o.trail || []).forEach(([a, b], i) => { const j = (i + (this.t >> 1)) % 2 ? 3 : -3, v = !!o.vy; this.rect(a - 2 + (v ? j : 0), b - 2 + (v ? 0 : j), 4, 4, 3); this.rect(a - 1 + (v ? j : 0), b - 1 + (v ? 0 : j), 2, 2, 0); }); this.rect(x - 3, y - 3, 6, 6, 3); this.rect(x - 2, y - 2, 4, 4, 0); }
     else if (o.kind === 'bone') { const v = this.t >> 2 & 1; this.rect(x - (v ? 4 : 2), y - (v ? 2 : 4), v ? 8 : 4, v ? 4 : 8, 3); this.rect(x - (v ? 3 : 1), y - (v ? 1 : 3), v ? 6 : 2, v ? 2 : 6, 0); }
     else { this.rect(x - 3, y - 2, 6, 4, 3); this.rect(x - 2, y - 3, 4, 6, 3); this.rect(x - 1, y - 1, 2, 2, this.t & 4 ? 0 : 1); }
   }
@@ -162,7 +177,7 @@ export class Renderer {
     if (ox || oy) return;
     for (const [k, [kind, price]] of Object.entries(room.def.shop || {})) {
       const [x, y] = k.split(',').map(Number);
-      if (g.s.flags['sold:' + k] || (kind === 'elixir' && g.s.elixir)) continue;
+      if (g.s.flags[g.soldKey(k)] || (kind === 'elixir' && g.s.elixir)) continue;
       this.item(kind, x * 16, y * 16 - 8); this.text(String(price), x * 16 + 2, y * 16 + 17, 3);
     }
     for (const it of room.items) if (!(it.life && it.life - it.t < 90 && this.t & 4)) this.item(it.kind, it.x, it.y + (it.key ? Math.sin(this.t / 14) * 1.5 : it.t < 12 ? -Math.sin(it.t / 12 * 3.14) * 8 : 0));
@@ -186,8 +201,7 @@ export class Renderer {
     this.rect(38, y, 22, 5, 3); this.rect(39, y + 1, 20, 3, 0); this.rect(39, y + 1, Math.round(20 * s.mp / s.maxmp), 3, 2);
     if (key) { this.spr('keyS', 39, 138); this.text(String(key), 49, 137); }
     const n = s.maxhp / 2;
-    for (let i = 0; i < n; i++) this.spr(s.hp >= i * 2 + 2 ? 'h2' : s.hp > i * 2 ? 'h1' : 'h0', 64 + i * 9, 133);
-    if (s.elixir) this.rect(120, 135, 3, 3, 3);
+    for (let i = 0; i < n; i++) this.spr(s.hp >= i * 2 + 2 ? 'h2' : s.hp > i * 2 ? 'h1' : 'h0', 64 + i * (n > 7 ? 8 : 9), 133);
     this.spr('gem', 134, 133); this.text(String(s.glims).padStart(2, '0'), 143, 133);
   }
   dialog(g) {
@@ -220,21 +234,22 @@ export class Renderer {
     const s = g.s;
     this.rect(0, 0, 160, 128, 0); this.box(1, 1, 158, 126);
     this.text('MAP', 8, 7);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-      const px = 8 + x * 17, py = 18 + y * 13, seen = s.visited[`${x},${y}`], r = MAPS.world.rooms[`${x},${y}`];
-      this.rect(px, py, 16, 12, 3); this.rect(px + 1, py + 1, 14, 10, seen ? 0 : 2);
-      if (!seen) { continue; }
-      r.tiles.forEach((row, j) => [...row].forEach((ch, i) => { const v = '~^'.includes(ch) ? 2 : 'TOt'.includes(ch) ? 3 : 'rhdDZ'.includes(ch) ? 3 : ch === ':' ? 1 : 0; if (v) this.rect(px + 1 + i * 1.4, py + 1 + j * 1.25, 1, 1, v); }));
-      const [cm, cx, cy] = g.room.map === 'world' ? ['world', g.room.rx, g.room.ry] : g.checkpointWorld || [];
-      if (cm && cx === x && cy === y && this.t & 16) { this.rect(px + 5, py + 3, 6, 6, 3); this.rect(px + 6, py + 4, 4, 4, 0); }
+    this.rect(8, 17, 78, 55, 3);
+    for (const [k, r] of Object.entries(MAPS.world.rooms)) {
+      const [x, y] = k.split(',').map(Number), px = 9 + x * 11, py = 18 + y * 9, seen = s.visited[k];
+      this.rect(px, py, 10, 8, seen ? 0 : 2);
+      if (seen) r.tiles.forEach((row, j) => [...row].forEach((ch, i) => { const v = '~^'.includes(ch) ? 2 : 'TOtrhdDZY%'.includes(ch) ? 3 : ':=m'.includes(ch) ? 1 : 0; if (v) this.rect(px + i, py + j, 1, 1, v); }));
+      if (s.flags['stone:' + k] && !(this.t & 32)) { this.rect(px + 3, py + 2, 4, 4, 3); this.rect(px + 4, py + 3, 2, 2, 0); }
+      const [cm, cx, cy] = g.room.map === 'world' ? ['world', g.room.rx, g.room.ry] : s.last || [];
+      if (cm && cx === x && cy === y && this.t & 16) { this.rect(px + 2, py + 1, 6, 6, 3); this.rect(px + 3, py + 2, 4, 4, 0); }
     }
-    this.text('RUNES', 88, 7);
-    ['ember', 'frost', 'gale'].forEach((k, i) => { if (s.spells.includes(k)) this.item(k, 88 + i * 21, 18); else { this.rect(88 + i * 21, 18, 16, 16, 2); this.rect(89 + i * 21, 19, 14, 14, 0); this.text('?', 94 + i * 21, 23, 2); } });
-    this.text(`Time ${fmt(s.time)}`, 88, 40); this.text(`Falls ${s.deaths}`, 88, 50);
-    if (s.elixir) this.text('Elixir: 1', 88, 60);
-    this.rect(6, 72, 148, 1, 2);
+    this.text('RUNES', 90, 7);
+    ['ember', 'frost', 'gale', 'storm'].forEach((k, i) => { const x = 89 + i * 16; if (s.spells.includes(k)) this.item(k, x, 17); else { this.rect(x, 17, 15, 16, 2); this.rect(x + 1, 18, 13, 14, 0); this.text('?', x + 5, 22, 2); } });
+    this.text(`Time ${fmt(s.time)}`, 90, 37); this.text(`Falls ${s.deaths}`, 90, 46);
+    this.text(`Flies ${s.flies}/${FLIES}`, 90, 55); if (s.elixir) this.text('Elixir', 90, 64);
+    this.rect(6, 74, 148, 1, 2);
     const lines = []; let l = ''; for (const w of objective(g).split(' ')) if ((l + ' ' + w).trim().length > 24) { lines.push(l); l = w; } else l = (l + ' ' + w).trim(); lines.push(l);
-    lines.slice(0, 5).forEach((q, i) => this.text(q, 8, 77 + i * 10));
+    lines.slice(0, 5).forEach((q, i) => this.text(q, 8, 78 + i * 9));
   }
   end(g) {
     const n = g.endT; this.scenery(n > 60);

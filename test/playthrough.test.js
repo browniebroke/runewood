@@ -11,7 +11,7 @@ const g = new Game({ save: d => { store = JSON.stringify(d); }, load: () => stor
 g.god = true;
 const where = () => `${g.room?.id} p=${g.p?.x.toFixed()},${g.p?.y.toFixed()} mode=${g.mode} t=${ticks}`;
 const tick = (held = {}, ...press) => { if (++ticks > 400000) throw Error('stuck: ' + where()); g.step(held, new Set(press)); };
-const settle = () => { for (let i = 0; i < 4000 && (g.dialog || g.mode === 'scroll' || g.mode === 'warp' || g.p?.fall); i++) tick({}, ...(g.dialog && i % 2 ? ['a'] : [])); };
+const settle = () => { for (let i = 0; i < 4000 && (g.dialog || g.mode === 'scroll' || g.mode === 'warp' || g.p?.fall); i++) tick({}, ...(g.dialog && i % 2 ? [g.dialog.ask ? 'b' : 'a'] : [])); };
 const pos = () => [Math.floor((g.p.x + 8) / 16), Math.floor((g.p.y + 11) / 16)];
 
 function path(to) {
@@ -59,9 +59,16 @@ function exit(dir) {
   assert(g.room !== room, `did not leave ${dir}: ${where()}`);
   settle();
 }
+function talk(x, y, dir) { go(x, y); face(dir); tick({}, 'a'); assert(g.dialog, 'nobody answers ' + where()); }
 function unlock(dir) { for (let i = 0; i < 60 && g.room.tiles.flat().includes('L'); i++) tick({ [dir]: 1 }); }
 function face(dir) { settle(); for (let i = 0; i < 3 && g.p.dir !== dir; i++) tick({ [dir]: 1 }); assert.equal(g.p.dir, dir); }
+// Bolts can hit a passing enemy instead, so try again if no water froze.
 function cast(spell, dir) {
+  const ice = () => g.room.tiles.flat().filter(c => c === 'I').length, was = ice(), [x, y] = pos();
+  castOnce(spell, dir);
+  for (let i = 0; spell === 'frost' && ice() === was && i < 6; i++) { go(x, y); castOnce(spell, dir); }
+}
+function castOnce(spell, dir) {
   settle(); while (g.p.cast || g.p.atk || g.s.mp < 2) tick();
   while (g.s.spells[g.s.spell] !== spell) { tick({}, 'select'); tick(); settle(); }
   face(dir); tick({}, 'b'); for (let i = 0; i < 45; i++) { tick(); settle(); }
@@ -125,13 +132,43 @@ exit('up'); fight(); go(5, 3); settle(); has('gale');
 exit('down'); go(4, 1); cast('frost', 'down'); exit('right'); go(5, 6); settle(); at('world:0,0');
 console.log('gale rune at', (g.s.time / 60).toFixed(), 's');
 
-exit('down'); go(4, 1); cast('frost', 'down'); exit('right'); exit('right'); exit('up'); at('world:2,0');
+exit('down'); go(4, 1); cast('frost', 'down'); exit('right');
+// east over the Long Drop to the desert
+exit('down'); talk(8, 6, 'up'); settle(); assert(g.s.flags['stone:1,2']);
+exit('right'); exit('right'); exit('right'); at('world:4,2'); go(1, 3); cast('gale', 'right'); exit('up'); exit('right'); at('world:5,1');
+exit('left'); exit('up'); exit('right'); go(1, 3); cast('frost', 'right'); go(4, 3); settle(); assert.equal(g.s.flies, 1);
+if (g.room.tiles[3][6] === '~') cast('frost', 'right');
+exit('right'); go(8, 1); settle(); go(5, 2); settle(); at('vault:1,2');
+exit('right'); go(2, 3); cast('gale', 'right'); go(5, 3); cast('gale', 'right'); go(8, 3); settle(); assert.equal(g.s.keys.vault, 1);
+go(7, 3); cast('gale', 'left'); go(4, 3); cast('gale', 'left'); exit('left'); exit('left'); fight(); go(4, 3); settle(); exit('right');
+go(4, 1); unlock('up'); exit('up'); go(4, 6); cast('frost', 'up');
+for (const x of [1, 8]) { go(x, 3); cast('ember', 'up'); }
+go(4, 2); cast('gale', 'up'); if (g.room.id === 'vault:1,1') exit('up'); at('vault:1,0'); fight(); go(5, 3); settle(); has('storm');
+exit('down'); if (pos()[1] < 2) { go(4, 0); cast('gale', 'down'); } go(4, 4); cast('frost', 'down'); exit('down'); go(5, 6); settle(); at('world:6,0');
+console.log('storm rune at', (g.s.time / 60).toFixed(), 's');
+// the tour: grottos, fireflies, waystones
+exit('left'); go(1, 4) ; exit('left'); exit('down'); exit('right'); at('world:5,1'); talk(3, 6, 'left'); settle();
+exit('right'); go(5, 3); cast('storm', 'up'); go(5, 1); settle(); at('grotto:0,0'); go(5, 2); settle(); go(5, 6); settle(); at('world:6,1');
+exit('down'); exit('down'); at('world:6,3'); exit('left'); exit('left'); fight(); go(1, 3); settle(); go(2, 4); settle(); exit('right');
+go(4, 5); cast('gale', 'down'); if (g.room.id === 'world:5,3') exit('down'); at('world:5,4');
+exit('right'); go(4, 3); cast('storm', 'up'); go(4, 1); settle(); at('grotto:2,0'); go(4, 2); settle(); go(5, 6); settle();
+exit('down'); go(8, 1); settle(); exit('left'); at('world:5,5'); talk(7, 2, 'up'); settle();
+exit('left'); assert(g.room.id === 'world:4,5'); exit('right'); exit('up'); exit('left'); exit('left'); exit('down'); exit('left'); at('world:2,5');
+go(4, 6); cast('frost', 'up'); go(4, 5); cast('frost', 'up'); go(4, 2); settle();
+if (!path([4, 6])) cast('frost', 'down'); exit('left'); exit('left'); at('world:0,5'); exit('up'); go(1, 1); settle(); exit('right'); at('world:1,4'); talk(7, 3, 'up'); settle();
+exit('up'); exit('up'); at('world:1,2'); exit('left'); exit('down'); go(8, 1); settle(); assert.equal(g.s.flies, 8); exit('up'); exit('right');
+talk(3, 5, 'left'); settle(); talk(3, 5, 'left'); settle(); assert(g.s.flags.flies8);
+// waystones: hop to Dusthaven and back
+const hop = name => { for (let i = 0; i < 3000 && g.dialog; i++) { const d = g.dialog, last = d.ask && d.n >= d.pages[d.i].length; if (last && !d.pages.join(' ').replace(/\n/g, ' ').includes(name) && d.sel === 0) tick({}, 'right'); else tick({}, ...(i % 2 ? ['a'] : [])); } settle(); };
+talk(8, 6, 'up'); hop('Dusthaven'); at('world:5,1'); talk(3, 6, 'left'); hop('Runewood'); at('world:1,2');
+console.log('everything found at', (g.s.time / 60).toFixed(), 's; hearts', g.s.maxhp / 2, 'magic', g.s.maxmp);
+exit('up'); exit('right'); go(1, 3); cast('storm', 'up'); go(1, 1); settle(); at('grotto:4,0'); go(5, 2); settle(); go(5, 6); settle(); exit('up'); at('world:2,0');
 go(5, 6); cast('gale', 'up'); assert(pos()[1] < 5, 'dash fell short ' + where());
-exit('right'); go(4, 3); cast('gale', 'right'); go(7, 3); settle(); assert.equal(g.s.maxhp, 10);
+exit('right'); go(4, 3); cast('gale', 'right'); go(7, 3); settle(); assert.equal(g.s.maxhp, 14);
 go(6, 3); cast('gale', 'left'); exit('left'); go(4, 2); settle(); at('tower:0,3');
 fight(); exit('up'); go(4, 6); cast('frost', 'up'); go(2, 3); cast('gale', 'up'); go(3, 1); cast('ember', 'right'); exit('up'); at('tower:0,1');
 // saving and loading must land at the antechamber
-{ const h = new Game({ load: () => JSON.parse(store) }); h.continueGame(); assert.equal(h.room.id, 'tower:0,1'); assert.equal(h.s.spells.length, 3); }
+{ const h = new Game({ load: () => JSON.parse(store) }); h.continueGame(); assert.equal(h.room.id, 'tower:0,1'); assert.equal(h.s.spells.length, 4); }
 exit('up'); at('tower:0,0'); fight(); go(5, 3); settle();
 assert.equal(g.mode, 'end', where());
 console.log('quest complete at', (g.s.time / 60).toFixed(), 's');
