@@ -1,0 +1,9 @@
+{
+  "name": "Runewood", "short_name": "Runewood", "description": "A pocket-sized adventure of runes and magic.",
+  "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "portrait",
+  "background_color": "#cfc9bb", "theme_color": "#cfc9bb",
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

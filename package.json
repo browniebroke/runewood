@@ -1,0 +1,9 @@
+{
+  "name": "runewood",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node test/maps.test.js && node test/art.test.js && node test/playthrough.test.js"
+  }
+}
