@@ -721,7 +721,7 @@ export function objective(G) {
 
 const girlChat = G => [G.s.spells.length > 1 ? 'Wow, you can do ICE? Do the pond! Do the pond!'
     : G.s.spells.length ? 'Your sleeve is on fire. Is that normal for wizards?'
-      : 'Tall grass hides glims. I am not allowed a sword, so you should hit it for me.'];
+      : 'Tall grass hides glims. I am not allowed a stick, so you should hit it for me.'];
 
 export const TALK = {
   elder: G => G.s.flags.metElder ? [objective(G)] : (G.s.flags.metElder = 1, [
@@ -729,7 +729,7 @@ export const TALK = {
     'The Hollow King took its flame to his tower, and night creeps closer to our doors.',
     'Four runes can unseal the tower: EMBER, FROST, GALE and STORM. Each will teach you its magic.',
     objective(G),
-    'Your old sword will do for now. Press A to swing it. START shows your map.',
+    'Your staff will do for now. Press A to swing it. START shows your map.',
   ]),
   girl: G => {
     const s = G.s, n = s.flies;

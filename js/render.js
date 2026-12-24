@@ -148,21 +148,22 @@ export class Renderer {
     if (p.inv && !p.dash && this.t & 2 && g.mode === 'play' && !g.dialog) return;
     if (p.hold) { this.spr('hero_hold', x, y); this.item(p.hold, x, y - 16); return; }
     const w = p.walk ? 1 + (p.walk >> 3 & 1) : '', side = p.dir === 'left' || p.dir === 'right';
-    const sword = () => {
+    const staff = () => {
       if (p.atk <= 0 && !p.cast) return;
       const [dx, dy] = DIRS[p.dir], c = this.c;
       c.save();
       c.transform(-dy, dx, -dx, -dy, Math.round(x) + 8, Math.round(y) + 11); // whole quarter turns, so pixels stay sharp
-      if (p.atk > 10) c.drawImage(this.bmp.sword_diag[0], 1, -17); // wind up to one side, then sweep to the front
+      if (p.atk > 10) c.drawImage(this.bmp.staff_diag[0], 1, -17); // wind up to one side, then sweep to the front
       else {
-        c.drawImage(this.bmp.sword[0], -4, p.atk > 3 || !p.atk ? -22 : -18);
+        c.drawImage(this.bmp.staff[0], -4, p.atk > 3 || !p.atk ? -22 : -18);
         if (p.atk > 5) for (let a = 0; a < 12; a++) for (const d of [18, 21]) { const q = .3 + a * .075; c.fillStyle = G[d > 18 ? 3 : 2]; c.fillRect(Math.round(Math.sin(q) * d), -Math.round(Math.cos(q) * d), 1, 1); }
       }
+      if (p.cast > 6) for (const [a, b] of [[-7, -20], [6, -20], [-5, -25], [4, -25], [-1, -27]]) this.rect(a, b + (p.cast >> 2 & 1), 2, 2, 3); // the crystal sparkles
       c.restore();
     };
-    if (p.dir === 'up') sword();
+    if (p.dir === 'up') staff();
     this.spr(side ? 'hero_side' + w : `hero_${p.dir}${w}`, x, y, p.dir === 'left');
-    if (p.dir !== 'up') sword();
+    if (p.dir !== 'up') staff();
   }
   fxDraw(f) {
     const { x, y } = f;

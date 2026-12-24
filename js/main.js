@@ -35,7 +35,7 @@ const speak = () => {
   document.documentElement.lang = currentLang();
   $('#lang').textContent = currentLang().toUpperCase(); $('#lang').setAttribute('aria-label', t('Language: English. Tap to change'));
   canvas.setAttribute('aria-label', t('Runewood game screen')); $('.pad').setAttribute('aria-label', t('Direction pad'));
-  $('[data-btn=a]').setAttribute('aria-label', t('A: swing sword, talk')); $('[data-btn=b]').setAttribute('aria-label', t('B: cast spell'));
+  $('[data-btn=a]').setAttribute('aria-label', t('A: swing staff, talk')); $('[data-btn=b]').setAttribute('aria-label', t('B: cast spell'));
   $('.keys').textContent = t('Arrows or WASD to move. X swings, Z casts, Shift swaps spell, Enter pauses.');
   paint(); mute();
 };
