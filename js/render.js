@@ -1,7 +1,8 @@
 // Draws the game at 160x144 in four greys, then maps the greys to the chosen palette.
 import { SPRITES, glyph } from './art.js';
 import { MAPS, FLIES } from './maps.js';
-import { DIRS, objective } from './game.js';
+import { DIRS, objective, paginate } from './game.js';
+import { t } from './lang.js';
 
 export const PALETTES = {
   Moss: ['#e3eec0', '#aeba6e', '#5e7a3c', '#1d3318'],
@@ -37,7 +38,7 @@ export class Renderer {
     for (const ch of str) {
       if (ch === '\n') { cx = x; y += 12; continue; }
       const g = this.glyphs[ch] ||= glyph(ch);
-      for (let i = 0; i < 5; i++) for (let j = 0; j < 8; j++) if (g[i] >> j & 1) this.c.fillRect(cx + i * z, y + j * z, z, z);
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 11; j++) if (g[i] >> j & 1) this.c.fillRect(cx + i * z, y + (j - 2) * z, z, z);
       cx += 6 * z;
     }
   }
@@ -209,31 +210,31 @@ export class Renderer {
     this.box(2, y, 156, 50);
     this.text(d.pages[d.i].slice(0, d.n), 8, y + 8);
     if (d.n >= d.pages[d.i].length) {
-      if (d.ask && d.i === d.pages.length - 1) { this.text((d.sel ? '  ' : '> ') + 'Yes', 40, y + 32); this.text((d.sel ? '> ' : '  ') + 'No', 88, y + 32); }
+      if (d.ask && d.i === d.pages.length - 1) { this.text((d.sel ? '  ' : '> ') + t('Yes'), 40, y + 32); this.text((d.sel ? '> ' : '  ') + t('No'), 88, y + 32); }
       else if (this.t & 16) { this.rect(147, y + 41, 5, 1, 3); this.rect(148, y + 42, 3, 1, 3); this.rect(149, y + 43, 1, 1, 3); }
     }
   }
   scenery(lit) {
-    const t = this.t;
+    const now = this.t;
     this.rect(0, 0, 160, 144, lit ? 0 : 3);
-    for (let i = 0; i < 26; i++) { const x = (i * 53) % 160, y = (i * 37) % 80; if (!lit && (t + i * 20) % 120 > 16) this.rect(x, y, 1, 1, i % 3 ? 2 : 0); }
+    for (let i = 0; i < 26; i++) { const x = (i * 53) % 160, y = (i * 37) % 80; if (!lit && (now + i * 20) % 120 > 16) this.rect(x, y, 1, 1, i % 3 ? 2 : 0); }
     for (let j = -13; j <= 13; j++) { const w = Math.floor(Math.sqrt(169 - j * j)); this.rect(124 - w, 62 + j, w * 2, 1, 1); if (!lit) { const v = Math.floor(Math.sqrt(Math.max(0, 121 - (j + 3) * (j + 3)))); this.rect(119 - v, 62 + j, v * 2, 1, 3); } }
     for (let x = 0; x < 160; x++) { const h = 24 + Math.sin(x / 19) * 7 + Math.sin(x / 7) * 2; this.rect(x, 128 - h, 1, 60, 2); }
-    this.rect(43, 62, 16, 50, 3); this.rect(44, 62, 14, 50, 2); this.rect(44, 62, 2, 50, 1); this.rect(41, 58, 20, 5, 2); this.rect(41, 58, 20, 1, 1); this.rect(41, 63, 20, 1, 3); for (let i = 0; i < 4; i++) this.rect(41 + i * 6, 54, 2, 4, 2); for (let i = 0; i < 6; i++) this.rect(48 + i % 2 * 5, 80 + i * 5, 3, 1, 3); this.rect(48, 67, 6, 8, 3); this.rect(49, 68, 4, 6, lit || t % 90 > 6 ? 0 : 2);
+    this.rect(43, 62, 16, 50, 3); this.rect(44, 62, 14, 50, 2); this.rect(44, 62, 2, 50, 1); this.rect(41, 58, 20, 5, 2); this.rect(41, 58, 20, 1, 1); this.rect(41, 63, 20, 1, 3); for (let i = 0; i < 4; i++) this.rect(41 + i * 6, 54, 2, 4, 2); for (let i = 0; i < 6; i++) this.rect(48 + i % 2 * 5, 80 + i * 5, 3, 1, 3); this.rect(48, 67, 6, 8, 3); this.rect(49, 68, 4, 6, lit || now % 90 > 6 ? 0 : 2);
     for (let x = 0; x < 160; x++) { const h = 12 + Math.sin(x / 11 + 2) * 3; this.rect(x, 132 - h, 1, 40, 3); }
     for (let i = 0; i < 9; i++) { const x = i * 20 - 4 + i % 3 * 3; for (let j = 0; j < 14; j++) this.rect(x + 7 - (j >> 1), 106 + j + i % 2 * 3, (j >> 1) * 2 + 1, 1, 3); }
   }
   title(g) {
     this.scenery(false);
     this.mid('RUNEWOOD', 15, 2, 3); this.mid('RUNEWOOD', 13, 0, 3);
-    this.mid('The Lantern & the King', 40, 1);
-    if (g.hasSave) { ['CONTINUE', 'NEW GAME'].forEach((s, i) => { const on = g.menu === i; this.mid(on ? `> ${s} <` : s, 119 + i * 12, on ? 0 : 1); }); }
-    else if (this.t & 32) this.mid('PRESS START', 126, 0);
+    this.mid(t('The Lantern & the King'), 40, 1);
+    if (g.hasSave) { [t('CONTINUE'), t('NEW GAME')].forEach((s, i) => { const on = g.menu === i; this.mid(on ? `> ${s} <` : s, 119 + i * 12, on ? 0 : 1); }); }
+    else if (this.t & 32) this.mid(t('PRESS START'), 126, 0);
   }
   pause(g) {
     const s = g.s;
     this.rect(0, 0, 160, 128, 0); this.box(1, 1, 158, 126);
-    this.text('MAP', 8, 7);
+    this.text(t('MAP'), 8, 7);
     this.rect(8, 17, 78, 55, 3);
     for (const [k, r] of Object.entries(MAPS.world.rooms)) {
       const [x, y] = k.split(',').map(Number), px = 9 + x * 11, py = 18 + y * 9, seen = s.visited[k];
@@ -243,19 +244,18 @@ export class Renderer {
       const [cm, cx, cy] = g.room.map === 'world' ? ['world', g.room.rx, g.room.ry] : s.last || [];
       if (cm && cx === x && cy === y && this.t & 16) { this.rect(px + 2, py + 1, 6, 6, 3); this.rect(px + 3, py + 2, 4, 4, 0); }
     }
-    this.text('RUNES', 90, 7);
+    this.text(t('RUNES'), 90, 7);
     ['ember', 'frost', 'gale', 'storm'].forEach((k, i) => { const x = 89 + i * 16; if (s.spells.includes(k)) this.item(k, x, 17); else { this.rect(x, 17, 15, 16, 2); this.rect(x + 1, 18, 13, 14, 0); this.text('?', x + 5, 22, 2); } });
-    this.text(`Time ${fmt(s.time)}`, 90, 37); this.text(`Falls ${s.deaths}`, 90, 46);
-    this.text(`Flies ${s.flies}/${FLIES}`, 90, 55); if (s.elixir) this.text('Elixir', 90, 64);
+    this.text(t('Time {t}', { t: fmt(s.time) }), 90, 37); this.text(t('Falls {n}', { n: s.deaths }), 90, 46);
+    this.text(t('Flies {n}/{all}', { n: s.flies, all: FLIES }), 90, 55); if (s.elixir) this.text(t('Elixir'), 90, 64);
     this.rect(6, 74, 148, 1, 2);
-    const lines = []; let l = ''; for (const w of objective(g).split(' ')) if ((l + ' ' + w).trim().length > 24) { lines.push(l); l = w; } else l = (l + ' ' + w).trim(); lines.push(l);
-    lines.slice(0, 5).forEach((q, i) => this.text(q, 8, 78 + i * 9));
+    paginate(t(objective(g)), 5)[0].split('\n').forEach((q, i) => this.text(q, 8, 78 + i * 9));
   }
   end(g) {
     const n = g.endT; this.scenery(n > 60);
     if (n > 60) { this.rect(49, 68, 4, 6, 0); for (let i = 0; i < 8; i++) { const a = i * .785 + n / 90, r = 12 + n % 40 / 8; this.rect(51 + Math.cos(a) * r, 70 + Math.sin(a) * r, 2, 2, 3); } }
-    if (n > 90) { this.mid('THE LIGHT RETURNS', 8, 3); this.mid('Runewood sleeps safe', 22, 2); this.mid('beneath its lantern.', 32, 2); }
-    if (n > 180) { this.mid(`Time ${fmt(g.s.time)}  Falls ${g.s.deaths}`, 119, 0); this.mid(n > 240 && this.t & 32 ? 'Thanks for playing' : '', 131, 1); }
+    if (n > 90) { this.mid(t('THE LIGHT RETURNS'), 8, 3); this.mid(t('Runewood sleeps safe'), 22, 2); this.mid(t('beneath its lantern.'), 32, 2); }
+    if (n > 180) { this.mid(`${t('Time {t}', { t: fmt(g.s.time) })}  ${t('Falls {n}', { n: g.s.deaths })}`, 119, 0); this.mid(n > 240 && this.t & 32 ? t('Thanks for playing') : '', 131, 1); }
   }
 
   draw(g) {
@@ -266,7 +266,7 @@ export class Renderer {
     else {
       if (g.mode === 'pause') this.pause(g);
       else if (g.mode === 'scroll') {
-        const { from, dx, dy, t, len } = g.scroll, q = t / len, X = Math.round(dx * 160 * q), Y = Math.round(dy * 128 * q);
+        const { from, dx, dy, t: n, len } = g.scroll, q = n / len, X = Math.round(dx * 160 * q), Y = Math.round(dy * 128 * q);
         c.save(); c.beginPath(); c.rect(0, 0, 160, 128); c.clip();
         this.drawRoom(from, -X, -Y); this.drawRoom(g.room, dx * 160 - X, dy * 128 - Y);
         g.room.ents.forEach(e => this.ent(e, dx * 160 - X, dy * 128 - Y));
@@ -277,7 +277,7 @@ export class Renderer {
         if (g.mode === 'dead') {
           const n = g.deadT; this.rect(0, 0, 160, Math.min(64, n * 2), 3); this.rect(0, 128 - Math.min(64, n * 2), 160, 64, 3);
           this.spr('hero_down', g.p.x, g.p.y, n >> 2 & 1);
-          if (n > 40) { this.mid('Your light fades...', 40, 0); if (n > 60 && this.t & 32) this.mid('Press A to rise again', 92, 1); }
+          if (n > 40) { this.mid(t('Your light fades...'), 40, 0); if (n > 60 && this.t & 32) this.mid(t('Press A to rise again'), 92, 1); }
         }
       }
       this.hud(g);

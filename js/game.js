@@ -1,6 +1,8 @@
 // Game rules. No DOM in here, so the test bot can play it in Node.
 import { MAPS, SOLID, START, TALK, ITEM_TEXT, STONES, FLIES, objective } from './maps.js';
 
+import { t } from './lang.js';
+
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const HOSTILE = {
@@ -62,7 +64,7 @@ export class Game {
     this.placeItems();
     if (map === 'world') { this.s.visited[`${rx},${ry}`] = 1; this.s.last = ['world', rx, ry]; }
     if (def.checkpoint) this.setCheckpoint([map, rx, ry, 5, 6]);
-    this.banner = { text: def.name, t: this.lastName === def.name ? 0 : 100 };
+    this.banner = { text: t(def.name), t: this.lastName === def.name ? 0 : 100 };
     this.lastName = def.name;
     this.music(def.music && !f[id + ':clear'] ? def.music : MAPS[map].music);
     this.save();
@@ -108,10 +110,11 @@ export class Game {
   }
 
   // ---- dialogue
-  say(pages, done) {
-    this.dialog = { pages: pages.flatMap(paginate), i: 0, n: 0, done };
+  // Pages are English keys, or [key, values]. They are translated here.
+  say(pages, done, lines = 3) {
+    this.dialog = { pages: pages.flatMap(p => paginate(t(p), lines)), i: 0, n: 0, done };
   }
-  ask(text, yes, no) { this.say([text]); this.dialog.ask = yes; this.dialog.no = no; this.dialog.sel = 0; }
+  ask(text, yes, no) { this.say([text], null, 2); this.dialog.ask = yes; this.dialog.no = no; this.dialog.sel = 0; }
   heal() { this.s.hp = this.s.maxhp; this.s.mp = this.s.maxmp; this.sfx('heal'); }
 
   // ---- main tick. inp: {up,down,left,right,a,b} held; pressed: Set of names
@@ -256,7 +259,7 @@ export class Game {
       if (room.def.shop?.[k]) { this.buy(k); return true; }
       npc = room.ents.find(e => !e.hostile);
     }
-    if (npc) { npc.dir = OPP[this.p.dir]; const t = TALK[npc.type](this); if (t) this.say(t.pages || t, t.done); return true; }
+    if (npc) { npc.dir = OPP[this.p.dir]; const talk = TALK[npc.type](this); if (talk) this.say(talk.pages || talk, talk.done); return true; }
     const text = room.def.signs?.[k]
       || (c === 'Z' && 'Four empty sockets glow on the door: a flame, a snowflake, a gust of wind, a bolt.')
       || (c === 'L' && 'It is locked.') || (c === '%' && 'The rock is cracked right through. A great shock might shatter it.') || (c === 'g' && 'The name has worn away.')
@@ -275,7 +278,7 @@ export class Game {
     const offer = i => {
       if (i >= list.length) return this.say(['The waystone hums quietly.']);
       const [x, y] = list[i].split(',').map(Number);
-      this.ask(`Travel to ${MAPS.world.rooms[list[i]].name}?`, () => { this.mode = 'warp'; this.warp = { t: 0, to: ['world', x, y, ...STONES[list[i]], 'down'] }; this.sfx('gale'); }, () => offer(i + 1));
+      this.ask(['Travel to {place}?', { place: t(MAPS.world.rooms[list[i]].name) }], () => { this.mode = 'warp'; this.warp = { t: 0, to: ['world', x, y, ...STONES[list[i]], 'down'] }; this.sfx('gale'); }, () => offer(i + 1));
     };
     if (fresh) { this.sfx('secret'); this.save(); return { pages: [list.length ? 'The waystone wakes and calls to the others.' : 'The waystone wakes. Wake another, and you can travel between them.'], done: () => list.length && offer(0) }; }
     offer(0);
@@ -284,9 +287,9 @@ export class Game {
   buy(k) {
     const s = this.s, [kind, price] = this.room.def.shop[k], flag = this.soldKey(k), who = this.room.map === 'shop' ? 'PIP' : 'ZAZA';
     const names = { elixir: 'Phoenix elixir', mana: 'Mana vessel', 'heart+': 'Heart vessel' };
-    if (s.flags[flag] || (kind === 'elixir' && s.elixir)) return this.say([kind === 'elixir' ? `${who}: One elixir per wizard. House rule.` : `${who}: All sold out of that one!`]);
-    this.ask(`${names[kind]} for ${price} glims?`, () => {
-      if (s.glims < price) return this.say([`${who}: Bit short on glims, friend. Try smashing some pots. Not mine.`]);
+    if (s.flags[flag] || (kind === 'elixir' && s.elixir)) return this.say([kind === 'elixir' ? ['{who}: One elixir per wizard. House rule.', { who }] : ['{who}: All sold out of that one!', { who }]]);
+    this.ask(['{item} for {price} glims?', { item: t(names[kind]), price }], () => {
+      if (s.glims < price) return this.say([['{who}: Bit short on glims, friend. Try smashing some pots. Not mine.', { who }]]);
       s.glims -= price;
       if (kind !== 'elixir') s.flags[flag] = 1;
       this.gain(kind);
@@ -386,7 +389,8 @@ export class Game {
     if (['ember', 'frost', 'gale', 'storm'].includes(kind)) { s.spells.push(kind); s.spell = s.spells.length - 1; s.hp = s.maxhp; s.mp = s.maxmp; this.flash = 16; }
     this.sfx('fanfare');
     this.p.hold = kind;
-    const pages = [kind === 'firefly' ? `A lost firefly! That makes ${s.flies} of ${FLIES}. ${s.flies === 1 ? 'A little girl in Runewood is missing hers.' : ''}`.trim() : ITEM_TEXT[kind]];
+    const pages = [kind === 'firefly' ? ['A lost firefly! That makes {n} of {all}.', { n: s.flies, all: FLIES }] : ITEM_TEXT[kind]];
+    if (kind === 'firefly' && s.flies === 1) pages.push('A little girl in Runewood is missing hers.');
     if (s.spells.length === 4 && kind === 'storm') pages.push('Far to the west, a great seal cracks. The Hollow Tower is open.');
     this.say(pages, () => { this.p.hold = null; if (kind === 'lantern') this.win(); });
   }
@@ -612,8 +616,8 @@ export class Game {
 
 export { objective };
 
-// 24 characters per line, 3 lines per page.
-export function paginate(text) {
+// 24 characters per line, 3 lines per page (2 when a Yes/No sits underneath).
+export function paginate(text, per = 3) {
   const lines = [];
   for (const para of text.split('\n')) {
     let line = '';
@@ -623,6 +627,6 @@ export function paginate(text) {
     lines.push(line);
   }
   const pages = [];
-  for (let i = 0; i < lines.length; i += 3) pages.push(lines.slice(i, i + 3).join('\n'));
+  for (let i = 0; i < lines.length; i += per) pages.push(lines.slice(i, i + per).join('\n'));
   return pages;
 }

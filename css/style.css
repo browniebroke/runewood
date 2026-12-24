@@ -12,7 +12,7 @@ button:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; background: var(--lcd); }
 h1 { grid-area: brand; align-self: center; padding-left: 8px; font: italic 800 20px/1 "Trebuchet MS", "Avenir Next", system-ui, sans-serif; color: var(--ink); }
 .opts { grid-area: opts; justify-self: end; display: flex; gap: 6px; }
-.opts button { min-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
+.opts button { white-space: nowrap; min-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
 
 .pad { grid-area: pad; --s: clamp(132px, min(42vw, 23vh), 190px); width: var(--s); height: var(--s); place-self: center; position: relative; touch-action: none; border-radius: 50%; background: radial-gradient(#0000 58%, #0001 59%, #0001 70%, #0000 71%); }
 .pad::before, .pad::after { content: ""; position: absolute; background: var(--dark); border-radius: 9px; box-shadow: 0 4px 0 #15131b, 0 7px 10px #0004; }

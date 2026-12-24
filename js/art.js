@@ -1238,5 +1238,15 @@ const F = `
 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 7F2018207F 6314081463 0304780403 6151494543 007F414100 0204081020 0041417F00 0402010204 4040404040
 0001020400 2054545478 7F48444438 3844444420 384444487F 3854545418 087E090102 081454543C 7F08040478 00447D4000 2040443D00 7F10284400 00417F4000 7C04180478 7C08040478 3844444438
 7C14141408 081414187C 7C08040408 4854545420 043F444020 3C4040207C 1C2040201C 3C4030403C 4428102844 0C5050503C 4464544C44 0008364100 00007F0000 0041360800 0201020402`.trim().split(/\s+/);
-export const glyph = ch => (F[ch.charCodeAt(0) - 32] || F[0]).match(/../g).map(h => parseInt(h, 16));
+const EXTRA = { 'œ': [0x38, 0x44, 0x7C, 0x54, 0x58], 'ß': [0x7C, 0x02, 0x4A, 0x4A, 0x34], '¿': [0x30, 0x48, 0x45, 0x40, 0x20], '¡': [0, 0, 0x7D, 0, 0], '\u00a0': [0, 0, 0, 0, 0] };
+// Accents, as bits per column. They sit on small letters and go two rows above capitals.
+const MARK = { '\u0300': [0, 1, 2, 0, 0], '\u0301': [0, 0, 2, 1, 0], '\u0302': [0, 2, 1, 2, 0], '\u0308': [0, 1, 0, 1, 0], '\u0303': [2, 1, 3, 2, 1], '\u0327': [0, 0x200, 0x300, 0, 0] };
+export const hasGlyph = ch => { const [b, m] = ch.normalize('NFD'); return !!(EXTRA[ch] || (F[b.charCodeAt(0) - 32] && (!m || MARK[m]))); };
+// Five columns. Bit 2 is the top row of a capital, bits 0 and 1 are the space above it.
+export const glyph = ch => {
+  const [b, m] = ch.normalize('NFD'), small = b !== b.toUpperCase();
+  const cols = EXTRA[ch] || (F[b.charCodeAt(0) - 32] || F[0]).match(/../g).map(h => parseInt(h, 16));
+  if (m && b === 'i') cols[2] = 0x7C; // the accent replaces the dot
+  return cols.map((c, i) => c << 2 | (MARK[m]?.[i] || 0) << (small && m !== '\u0327' ? 2 : 0));
+};
 export const FONT_LEN = F.length;

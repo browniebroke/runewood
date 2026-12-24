@@ -25,7 +25,7 @@ Then climb the Hollow Tower. There are 42 outdoor screens across woods, snow, de
 | Swap spell | Select | Shift or C | Back or Y |
 | Map and hint | Start | Enter or Esc | Start |
 
-Tap the colour name under the screen to change palette. Progress saves in the browser each time you change screen. Add the page to your home screen to play full screen and offline.
+The game follows your browser's language: English, French, Spanish, German or Italian. The button under the screen switches it. Tap the colour name to change palette. Progress saves in the browser each time you change screen. Add the page to your home screen to play full screen and offline.
 
 ## Development
 
@@ -38,6 +38,7 @@ npm test    # needs Node 20 or later
 
 - `js/maps.js`: rooms as text grids, plus dialogue and signs
 - `js/game.js`: the rules, with no DOM
+- `js/lang.js`: all the text, one row per line with its translations. To add a language, add a column and its code in `LANGS`
 - `js/art.js`, `js/render.js`: sprites as text, and drawing
 - `js/audio.js`: music and effects, made with Web Audio
 - `js/input.js`: touch, keyboard and gamepad

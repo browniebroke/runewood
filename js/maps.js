@@ -735,7 +735,7 @@ export const TALK = {
     const s = G.s, n = s.flies;
     if (n >= 4 && !s.flags.flies4) { s.flags.flies4 = 1; return { pages: ['You found four of my fireflies! Here, this bottle tastes funny. You have it.'], done: () => G.gain('mana') }; }
     if (n >= FLIES && !s.flags.flies8) { s.flags.flies8 = 1; return { pages: ['All eight! They missed you. I mean me. Take my best treasure!'], done: () => G.gain('heart+') }; }
-    if (n) return [n >= FLIES ? 'They glow all night now. I am not even scared of the dark.' : `My fireflies flew off when it got dark. You have found ${n} of ${FLIES}! Bring me four for a prize.`];
+    if (n) return [n >= FLIES ? 'They glow all night now. I am not even scared of the dark.' : ['My fireflies flew off when it got dark. You have found {n} of {all}! Bring me four for a prize.', { n, all: FLIES }]];
     return girlChat(G);
   },
   nomad: G => [G.s.spells.includes('storm') ? 'ISRA: Thunder walks with you! Try it on the cracked rocks. My people hid things behind them.'

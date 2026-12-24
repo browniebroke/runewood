@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import { Game, DIRS } from '../js/game.js';
 import { SOLID } from '../js/maps.js';
+import { missing } from '../js/lang.js';
 
 let seed = Number(process.env.SEED || 1);
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -172,3 +173,4 @@ fight(); exit('up'); go(4, 6); cast('frost', 'up'); go(2, 3); cast('gale', 'up')
 exit('up'); at('tower:0,0'); fight(); go(5, 3); settle();
 assert.equal(g.mode, 'end', where());
 console.log('quest complete at', (g.s.time / 60).toFixed(), 's');
+assert.deepEqual([...missing], [], 'text shown without a translation');
