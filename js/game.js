@@ -301,7 +301,7 @@ export class Game {
     const { p, room } = this, a = this.ahead(13), wide = p.dir === 'up' || p.dir === 'down';
     const box = { x: a.x - (wide ? 11 : 8), y: a.y - (wide ? 8 : 11), w: wide ? 22 : 16, h: wide ? 16 : 22 };
     for (const e of room.ents) if (e.hostile && !p.hits.has(e) && hit(box, { x: e.x + 1, y: e.y + 1, w: e.w - 2, h: e.h - 2 })) {
-      p.hits.add(e); this.damage(e, e.ice ? 2 : 1, 'staff', p.dir);
+      p.hits.add(e); this.damage(e, e.ice ? 2 : 1, 'sword', p.dir);
     }
     for (const o of room.shots) if (o.foe && hit(box, { x: o.x - 4, y: o.y - 4, w: 8, h: 8 })) {
       o.foe = false; o.kind = 'orb'; o.life = 90; o.vx *= -1.5; o.vy *= -1.5; this.sfx('clang');
@@ -474,7 +474,7 @@ export class Game {
       } else this.sfx('clang');
       e.inv = 12; return;
     }
-    if (e.type === 'king' && kind !== 'staff') n = 1;
+    if (e.type === 'king' && kind !== 'sword') n = 1;
     if (e.type === 'knight' && !e.dizzy && !e.ice && kind !== 'frost' && kind !== 'storm' && dir === OPP[e.dir]) { this.sfx('clang'); e.inv = 10; this.knock(e, dir, 1.5); this.p.kx = -DIRS[dir][0] * 2; this.p.ky = -DIRS[dir][1] * 2; return; }
     if (e.type === 'wisp') { if (kind === 'ember') { this.sfx('clang'); return; } if (kind === 'frost') n = 9; }
     if (kind === 'frost' && e.type !== 'king') { e.ice = e.w > 16 ? 60 : 130; n = Math.max(1, n - 1); }

@@ -148,20 +148,21 @@ export class Renderer {
     if (p.inv && !p.dash && this.t & 2 && g.mode === 'play' && !g.dialog) return;
     if (p.hold) { this.spr('hero_hold', x, y); this.item(p.hold, x, y - 16); return; }
     const w = p.walk ? 1 + (p.walk >> 3 & 1) : '', side = p.dir === 'left' || p.dir === 'right';
-    const staff = () => {
+    const sword = () => {
       if (p.atk <= 0 && !p.cast) return;
-      const [dx, dy] = DIRS[p.dir], q = p.cast ? 8 : p.atk > 9 ? 4 : p.atk > 4 ? 12 : 8, cx = x + 8, cy = y + 11;
-      for (let i = 4; i < 6 + q; i += 1) this.rect(cx + dx * i - (dy ? 1 : 0), cy + dy * i - (dx ? 1 : 0), dx ? 1 : 2, dx ? 2 : 1, 3);
-      const ex = cx + dx * (7 + q), ey = cy + dy * (7 + q);
-      this.rect(ex - 3, ey - 2, 6, 4, 3); this.rect(ex - 2, ey - 3, 4, 6, 3); this.rect(ex - 1, ey - 1, 2, 2, 0);
-      if (p.atk > 4 && p.atk < 11) { // swoosh
-        const s = p.atk - 7; this.c.fillStyle = G[2];
-        for (let i = -9; i <= 9; i++) { const b = 18 - Math.abs(i) * Math.abs(i) / 14; if ((i + s & 3) !== 0) this.c.fillRect(Math.round(cx + (dx ? dx * b : i)), Math.round(cy + (dx ? i : dy * b)), dx ? 2 : 1, dx ? 1 : 2); }
+      const [dx, dy] = DIRS[p.dir], c = this.c;
+      c.save();
+      c.transform(-dy, dx, -dx, -dy, Math.round(x) + 8, Math.round(y) + 11); // whole quarter turns, so pixels stay sharp
+      if (p.atk > 10) c.drawImage(this.bmp.sword_diag[0], 1, -17); // wind up to one side, then sweep to the front
+      else {
+        c.drawImage(this.bmp.sword[0], -4, p.atk > 3 || !p.atk ? -22 : -18);
+        if (p.atk > 5) for (let a = 0; a < 12; a++) for (const d of [18, 21]) { const q = .3 + a * .075; c.fillStyle = G[d > 18 ? 3 : 2]; c.fillRect(Math.round(Math.sin(q) * d), -Math.round(Math.cos(q) * d), 1, 1); }
       }
+      c.restore();
     };
-    if (p.dir === 'up') staff();
+    if (p.dir === 'up') sword();
     this.spr(side ? 'hero_side' + w : `hero_${p.dir}${w}`, x, y, p.dir === 'left');
-    if (p.dir !== 'up') staff();
+    if (p.dir !== 'up') sword();
   }
   fxDraw(f) {
     const { x, y } = f;
