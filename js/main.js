@@ -57,4 +57,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 if (new URLSearchParams(location.search).has('debug')) window.runewood = { game, view };
-if (location.protocol === 'https:') { try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch { /* sandboxed page: no offline mode */ } }
+if (isSecureContext) { try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch { /* sandboxed page: no offline mode */ } }

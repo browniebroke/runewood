@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node test/maps.test.js && node test/art.test.js && node test/lang.test.js && node test/playthrough.test.js"
+    "test": "node test/maps.test.js && node test/art.test.js && node test/lang.test.js && node test/offline.test.js && node test/playthrough.test.js"
   }
 }

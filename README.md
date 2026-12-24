@@ -25,7 +25,7 @@ Then climb the Hollow Tower. There are 42 outdoor screens across woods, snow, de
 | Swap spell | Select | Shift or C | Back or Y |
 | Map and hint | Start | Enter or Esc | Start |
 
-The game follows your browser's language: English, French, Spanish, German or Italian. The button under the screen switches it. Tap the colour name to change palette. Progress saves in the browser each time you change screen. Add the page to your home screen to play full screen and offline.
+The game follows your browser's language: English, French, Spanish, German or Italian. The button under the screen switches it. Tap the colour name to change palette. Progress saves in the browser each time you change screen. Add the page to your home screen to play full screen. It works offline once you have opened it there with a connection.
 
 ## Development
 
